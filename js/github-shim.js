@@ -35,6 +35,7 @@
   const BRANCH = G.branch || "main";
   const POLL = Math.max(10, Number(G.pollSeconds) || 20) * 1000;
   const TOKEN_KEY = "beast-github-token";
+  const REPICK_KEY = "beast-repick-self";
 
   let token = sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -320,10 +321,14 @@
   function pickSelfScreen(roster, ghName, canWrite) {
     return new Promise((resolve) => {
       const list = h("div", { style: "display:grid;gap:6px;margin:10px 0 16px;max-height:260px;overflow:auto" });
-      const input = h("input", { type: "search", placeholder: "Start typing your name", style: INPUT, "aria-label": "Your name" });
+      const input = h("input", { type: "search", placeholder: "Type your first or last name", style: INPUT, "aria-label": "Your name" });
       const draw = () => {
         const q = input.value.trim().toLowerCase();
         const hits = q.length < 2 ? [] : roster.filter((r) => r.n.toLowerCase().includes(q)).slice(0, 8);
+        if (!hits.length) {
+          list.replaceChildren(para(q.length < 2 ? "Type at least 2 letters of your name, then click it in the list." : "No match. Try just your last name.", "margin:0;font-size:14px"));
+          return;
+        }
         list.replaceChildren(...hits.map((r) => h("button", {
           type: "button",
           style: "text-align:left;font:15px 'IBM Plex Sans',system-ui,sans-serif;background:#f5f8f9;border:1px solid #d5dee3;border-radius:8px;padding:10px 12px;cursor:pointer;min-height:44px",
@@ -336,7 +341,11 @@
       showGate(
         para("One last step: find yourself in the Plexis directory so the board knows which entry is yours." + (canWrite ? "" : " (Your token is read-only, so this is remembered on this computer only.)")),
         input, list,
-        h("button", { type: "button", style: "font:600 14px 'IBM Plex Sans',system-ui,sans-serif;background:#eef2f4;color:#15212b;border:0;border-radius:10px;padding:10px 16px;cursor:pointer", text: "I'm not in the list", onclick: () => resolve({ adKey: null, name: ghName || "" }) }));
+        h("button", {
+          type: "button", style: "font:13px 'IBM Plex Sans',system-ui,sans-serif;background:none;color:#4a5a66;border:0;padding:6px 0;cursor:pointer;text-decoration:underline",
+          text: "I'm not in the directory",
+          onclick: () => { if (confirm("Continue without linking to the Plexis directory? Your GitHub name will show on the board instead. You can change this later with Change at the bottom of the page.")) resolve({ adKey: null, name: ghName || "" }); },
+        }));
       draw();
       setTimeout(() => input.focus(), 50);
     });
@@ -352,7 +361,11 @@
       document.body.appendChild(h("div", {
         id: "beast-account",
         style: "position:fixed;right:12px;bottom:12px;z-index:2147482000;background:#fff;border:1px solid #d5dee3;border-radius:999px;padding:6px 8px 6px 14px;font:13px 'IBM Plex Sans',system-ui,sans-serif;color:#4a5a66;display:flex;gap:10px;align-items:center;box-shadow:0 2px 10px rgba(21,33,43,.08)",
-      }, h("span", { text: "Signed in as " + name }), out));
+      }, h("span", { text: "Signed in as " + name }), h("button", {
+        type: "button", text: "Change", title: "Pick yourself from the Plexis directory again",
+        style: "font:600 13px 'IBM Plex Sans',system-ui,sans-serif;background:none;color:#2f5d8a;border:0;padding:6px 4px;cursor:pointer",
+        onclick: () => { sessionStorage.setItem(REPICK_KEY, "1"); location.reload(); },
+      }), out));
     });
   }
 
@@ -397,11 +410,26 @@
         const localKey = "beast-self-" + login;
         if (!profile && localStorage.getItem(localKey)) { try { profile = JSON.parse(localStorage.getItem(localKey)); } catch (e) { profile = null; } }
         const roster = await readRoster();
-        if (!profile || !("adKey" in profile)) {
+        const repick = sessionStorage.getItem(REPICK_KEY) === "1";
+        sessionStorage.removeItem(REPICK_KEY);
+        if (!profile || !("adKey" in profile) || repick) {
+          const oldId = profile ? (profile.adKey ? "ad_" + profile.adKey : "gh_" + login) : null;
           const pick = await pickSelfScreen(roster, me.name || "", canWrite);
           profile = { login, name: pick.name || me.name || login, adKey: pick.adKey };
-          if (canWrite) await docRef("users", "gh_" + login).set(profile);
-          else localStorage.setItem(localKey, JSON.stringify(profile));
+          if (canWrite) {
+            showGate(para("Saving…"));
+            await docRef("users", "gh_" + login).set(profile);
+            // Re-picked: carry this person's board entry over to the new id, unless one is already there.
+            const newId = profile.adKey ? "ad_" + profile.adKey : "gh_" + login;
+            if (oldId && oldId !== newId) {
+              const oldEntry = await getFile("grants/" + oldId + ".json");
+              const newEntry = await getFile("grants/" + newId + ".json");
+              if (oldEntry.data && !newEntry.data) {
+                await docRef("grants", newId).set(oldEntry.data);
+                await docRef("grants", oldId).delete();
+              }
+            }
+          } else localStorage.setItem(localKey, JSON.stringify(profile));
         }
         const ad = profile.adKey ? roster.find((r) => r.k === profile.adKey) : null;
         const admins = (await readPath("config/admins.json")) || {};
