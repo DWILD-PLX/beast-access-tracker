@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<script src="js/github-config.js"></script>
+<script src="js/github-shim.js"></script>
+</head>
+<body>
+<title>Track my BEAST (Access)</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one column console. Header with counts, "your access" panel, then everyone's countdowns sorted by soonest expiry. */
+:root {
+  --bg: #eef2f4;
+  --surface: #ffffff;
+  --sunk: #f5f8f9;
+  --ink: #15212b;
+  --muted: #5a6977;
+  --line: #d8e0e6;
+  --accent: #0c6b66;
+  --accent-ink: #ffffff;
+  --ok: #1d8049;
+  --ok-soft: #e2f3e9;
+  --warn: #a96300;
+  --warn-soft: #fbefd9;
+  --bad: #b83226;
+  --bad-soft: #f9e2df;
+  --pend: #5157b8;
+  --pend-soft: #e7e8f8;
+  --f-display: "Archivo", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "IBM Plex Mono", Consolas, "Cascadia Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e151b; --surface: #151f27; --sunk: #111a21; --ink: #e5edf2; --muted: #92a2b0; --line: #25333e;
+    --accent: #3bbdb4; --accent-ink: #062523;
+    --ok: #52c487; --ok-soft: #15301f; --warn: #f0a63b; --warn-soft: #36280f; --bad: #f06e61; --bad-soft: #3a1915;
+    --pend: #9da1f2; --pend-soft: #22243f;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e151b; --surface: #151f27; --sunk: #111a21; --ink: #e5edf2; --muted: #92a2b0; --line: #25333e;
+  --accent: #3bbdb4; --accent-ink: #062523;
+  --ok: #52c487; --ok-soft: #15301f; --warn: #f0a63b; --warn-soft: #36280f; --bad: #f06e61; --bad-soft: #3a1915;
+  --pend: #9da1f2; --pend-soft: #22243f;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.5 var(--f-body);
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 48px;
+}
+.wrap { max-width: 980px; margin: 0 auto; display: grid; gap: 22px; }
+h1, h2 { font-family: var(--f-display); text-wrap: balance; margin: 0; }
+h1 { font-size: clamp(1.7rem, 4vw, 2.3rem); font-weight: 800; letter-spacing: -0.01em; }
+h2 { font-size: 1.05rem; font-weight: 600; }
+/* Paw print: the image is a transparency mask painted with the text color, so it reads in light and dark themes. */
+h1.title { display: flex; align-items: center; gap: 0.35em; flex-wrap: wrap; }
+.paw { display: inline-block; width: 1.15em; height: 1.15em; flex: none; background: var(--ink);
+  -webkit-mask: url("data:image/png;base64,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") center / contain no-repeat;
+  mask: url("data:image/png;base64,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") center / contain no-repeat; }
+.eyebrow { font: 500 0.72rem/1 var(--f-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.mono { font-family: var(--f-mono); font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted); }
+header { display: flex; flex-wrap: wrap; gap: 16px 28px; align-items: end; justify-content: space-between; }
+header .lede { margin: 6px 0 0; color: var(--muted); max-width: 60ch; }
+
+.counts { display: flex; gap: 8px; flex-wrap: wrap; }
+.count { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 8px 12px; min-width: 92px; cursor: pointer; text-align: left; color: var(--ink); font: inherit; }
+.count b { display: block; font: 600 1.35rem/1.1 var(--f-mono); font-variant-numeric: tabular-nums; }
+.count span { font-size: 0.78rem; color: var(--muted); }
+.count[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.count:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; display: grid; gap: 14px; min-width: 0; }
+.panel-head { display: flex; gap: 12px; align-items: center; justify-content: space-between; flex-wrap: wrap; }
+
+.mine { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 14px 24px; align-items: center; }
+.mine .big { font: 600 clamp(1.8rem, 5vw, 2.6rem)/1 var(--f-mono); font-variant-numeric: tabular-nums; }
+.mine .facts { display: flex; gap: 6px 20px; flex-wrap: wrap; font-size: 0.88rem; color: var(--muted); }
+.mine .facts b { color: var(--ink); font-weight: 500; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+button { font: 500 0.88rem var(--f-body); border-radius: 7px; padding: 7px 13px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+button:hover { border-color: var(--muted); }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+button.primary:hover { filter: brightness(1.08); }
+button.danger { color: var(--bad); }
+button.link { border: 0; background: none; padding: 4px 6px; color: var(--accent); }
+button:disabled { opacity: 0.55; cursor: default; }
+
+/* 14-day ruler: one tick per day, fill shows time still left */
+.ruler { position: relative; height: 10px; border-radius: 3px; background: var(--sunk); border: 1px solid var(--line); overflow: hidden; }
+.ruler .fill { position: absolute; inset: 0 auto 0 0; background: var(--tone, var(--accent)); }
+.ruler::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(90deg, transparent 0 calc(100% / 14 - 1px), var(--surface) calc(100% / 14 - 1px) calc(100% / 14)); pointer-events: none; }
+.ruler-labels { display: flex; justify-content: space-between; font: 0.7rem var(--f-mono); color: var(--muted); margin-top: 4px; }
+
+.pill { display: inline-flex; align-items: center; gap: 6px; font: 500 0.74rem/1 var(--f-body); padding: 4px 9px; border-radius: 999px; white-space: nowrap; color: var(--tone); background: var(--tone-soft); }
+.pill::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.t-active { --tone: var(--ok); --tone-soft: var(--ok-soft); }
+.t-expiring { --tone: var(--warn); --tone-soft: var(--warn-soft); }
+.t-expired, .t-urgent { --tone: var(--bad); --tone-soft: var(--bad-soft); }
+.t-pending { --tone: var(--pend); --tone-soft: var(--pend-soft); }
+
+.list { display: grid; gap: 0; }
+.row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.6fr) auto; gap: 8px 18px; align-items: center; padding: 12px 2px; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.who { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.who img { width: 32px; height: 32px; border-radius: 50%; flex: none; }
+.initials { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; font: 600 0.75rem var(--f-mono); color: var(--muted); background: var(--sunk); border: 1px solid var(--line); }
+.hits .initials { width: 22px; height: 22px; font-size: 0.6rem; }
+.hits .src { margin-left: auto; font: 0.68rem var(--f-mono); color: var(--muted); }
+.who .name { font-weight: 600; overflow-wrap: anywhere; }
+.who .sub { font-size: 0.8rem; color: var(--muted); overflow-wrap: anywhere; }
+.when { display: grid; gap: 5px; min-width: 0; }
+.when .line { display: flex; justify-content: space-between; gap: 10px; font-size: 0.82rem; flex-wrap: wrap; }
+.wait { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+.wait.slow, .ttg-stats .slow b { color: var(--warn, #b26a00); }
+.wait.slow { font-weight: 600; }
+.ttg { flex-basis: 100%; display: grid; gap: 6px; margin-top: 4px; }
+.ttg-stats { display: grid; gap: 6px; font-size: 0.85rem; color: var(--muted); }
+.ttg-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 22px; }
+.ttg-label { min-width: 160px; color: var(--ink); font-weight: 500; }
+.ttg-stats b { font: 600 0.95rem var(--f-mono); color: var(--ink); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.row-end { display: flex; gap: 6px; align-items: center; justify-content: flex-end; flex-wrap: wrap; }
+.you-tag { font: 500 0.68rem var(--f-mono); color: var(--accent); border: 1px solid var(--accent); border-radius: 4px; padding: 1px 5px; margin-left: 6px; vertical-align: 2px; }
+
+.empty { padding: 26px 8px; text-align: center; color: var(--muted); }
+.note { font-size: 0.85rem; color: var(--muted); background: var(--sunk); border: 1px dashed var(--line); border-radius: 8px; padding: 10px 12px; }
+.note.err { color: var(--bad); border-color: var(--bad); }
+
+form.editor { display: grid; gap: 12px; }
+.fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.fields > label { align-content: start; }
+.fields > * { min-width: 0; }
+label { display: grid; gap: 4px; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
+input { font: 0.92rem var(--f-body); padding: 8px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); width: 100%; min-width: 0; }
+.hint { font-size: 0.78rem; color: var(--muted); font-weight: 400; }
+.picker { position: relative; }
+.hits { position: absolute; z-index: 5; left: 0; right: 0; top: 100%; margin-top: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px; display: grid; box-shadow: 0 8px 24px rgb(0 0 0 / 0.12); }
+.hits button { border: 0; text-align: left; display: flex; gap: 8px; align-items: center; }
+.hits img { width: 22px; height: 22px; border-radius: 50%; }
+.confirm { display: flex; gap: 6px; align-items: center; font-size: 0.82rem; color: var(--bad); flex-wrap: wrap; }
+
+footer { font-size: 0.8rem; color: var(--muted); }
+
+/* Access timeline (Gantt): one row per person with current access; bar = their 14-day window,
+   lighter part = days used, solid part = days left, vertical line = now. */
+#gantt-panel { position: relative; }
+.gantt { display: grid; gap: 4px; }
+.g-row { display: grid; grid-template-columns: minmax(84px, 170px) minmax(0, 1fr) 84px; gap: 12px; align-items: center; }
+.g-name { font-size: 0.85rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.g-left-txt { font: 0.78rem var(--f-mono); font-variant-numeric: tabular-nums; color: var(--muted); text-align: right; white-space: nowrap; }
+.g-track { position: relative; height: 26px; background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px); background-size: var(--day) 100%; background-repeat: repeat-x; }
+.g-bar { position: absolute; top: 5px; bottom: 5px; border-radius: 4px; overflow: hidden; display: flex; cursor: default; }
+.g-bar:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.g-used { background: var(--tone-soft); box-shadow: inset 0 0 0 1px var(--tone); border-radius: 4px 0 0 4px; }
+.g-rest { background: var(--tone); flex: 1; }
+.g-now { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--ink); opacity: 0.7; pointer-events: none; }
+.g-axis .g-track { height: 20px; background: none; }
+.g-tick { position: absolute; top: 2px; transform: translateX(-50%); font: 0.7rem var(--f-mono); color: var(--muted); white-space: nowrap; }
+.g-tick.now { color: var(--ink); font-weight: 500; }
+.g-tip { position: absolute; z-index: 6; pointer-events: none; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 0.8rem; box-shadow: 0 8px 24px rgb(0 0 0 / 0.14); display: grid; gap: 2px; max-width: 260px; }
+.g-tip b { font-weight: 600; }
+@media (max-width: 560px) { .g-row { grid-template-columns: 84px minmax(0, 1fr); } .g-left-txt { display: none; } }
+
+/* Change log */
+ol.log { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; max-height: 60dvh; overflow-y: auto; }
+ol.log li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 4px 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+ol.log li:first-child { border-top: 0; }
+ol.log .v { font: 500 0.78rem var(--f-mono); color: var(--accent); padding-top: 2px; }
+ol.log .d { font-size: 0.75rem; color: var(--muted); }
+ol.log .t { font-size: 0.9rem; }
+ol.log .t b { font-weight: 600; }
+ol.log .when-col { font: 0.72rem var(--f-mono); color: var(--muted); padding-top: 3px; line-height: 1.3; }
+#act-list li { grid-template-columns: 84px minmax(0, 1fr); }
+ol.log li { grid-template-columns: 84px minmax(0, 1fr); }
+select { font: 0.92rem var(--f-body); padding: 8px 10px; border-radius: 7px; border: 1px solid var(--line); background: var(--sunk); color: var(--ink); width: 100%; }
+select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Renew request modal */
+dialog.req { width: min(620px, calc(100vw - 32px)); max-height: calc(100dvh - 32px); border: 1px solid var(--line); border-radius: 12px; padding: 0; background: var(--surface); color: var(--ink); box-shadow: 0 24px 60px rgb(0 0 0 / 0.25); }
+dialog.req::backdrop { background: rgb(10 18 24 / 0.55); }
+.req-in { display: grid; gap: 16px; padding: 20px; }
+.req-head { display: flex; justify-content: space-between; align-items: start; gap: 12px; }
+.req-head h2 { font-size: 1.2rem; }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; list-style: none; margin: 0; padding: 0; counter-reset: s; }
+.steps li { counter-increment: s; font-size: 0.78rem; color: var(--muted); padding-top: 8px; border-top: 3px solid var(--line); }
+.steps li::before { content: counter(s) " · "; font-family: var(--f-mono); }
+.steps li.on { color: var(--ink); border-color: var(--accent); font-weight: 600; }
+.steps li.done { border-color: var(--accent); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font: 500 0.82rem var(--f-mono); background: var(--sunk); border: 1px solid var(--line); border-radius: 6px; padding: 3px 4px 3px 8px; }
+.chip button { border: 0; background: none; padding: 0 4px; color: var(--muted); font-size: 1rem; line-height: 1; }
+.addrow { display: flex; gap: 8px; }
+.addrow input { flex: 1; }
+/* Fixed "RT-" in front of the RT ticket field */
+.prefixed { flex: 1; display: flex; align-items: stretch; border: 1px solid var(--line); border-radius: 7px; background: var(--sunk); overflow: hidden; min-width: 0; }
+.prefixed span { display: flex; align-items: center; padding: 0 0 0 10px; margin: 0; font: 0.92rem var(--f-mono); letter-spacing: 0; color: var(--ink); }
+.prefixed input { border: 0; border-radius: 0; background: transparent; padding-left: 0; margin: 0; font: 0.92rem var(--f-mono); letter-spacing: 0; }
+.prefixed:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prefixed input:focus-visible { outline: none; }
+.mail { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.mail-row { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 8px; align-items: center; padding: 8px 10px; border-top: 1px solid var(--line); font-size: 0.88rem; }
+.mail-row:first-child { border-top: 0; }
+.mail-row .k { color: var(--muted); font-size: 0.78rem; }
+.mail-row .v { overflow-wrap: anywhere; }
+.mail-body { white-space: pre-wrap; padding: 12px; background: var(--sunk); border-top: 1px solid var(--line); font-size: 0.9rem; margin: 0; font-family: var(--f-body); }
+.req-foot { display: grid; gap: 10px; }
+.req-main { display: flex; gap: 8px; flex-wrap: wrap; }
+.req-main #r-next { margin-left: auto; }
+a.btn { display: inline-flex; align-items: center; font: 500 0.88rem var(--f-body); border-radius: 7px; padding: 7px 13px; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); text-decoration: none; }
+a.btn:hover { background: var(--sunk); }
+a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.copied { font-size: 0.78rem; color: var(--ok); }
+.seg { display: inline-flex; justify-self: start; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; margin-bottom: 12px; }
+.seg button { border: 0; border-radius: 0; background: var(--surface); }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); }
+
+@media (max-width: 680px) {
+  .row { grid-template-columns: minmax(0, 1fr); }
+  .row-end { justify-content: flex-start; }
+  .mine { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ruler .fill { transition: width 0.4s ease; }
+}
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <div class="eyebrow">BEAST access · 14-day window</div>
+      <h1 class="title">Track my BEAST (Access)<span class="paw" role="img" aria-label="BEAST paw print"></span></h1>
+      <p class="lede">Once HelpDesk approves your BEAST access, log the approval here. Your countdown starts then, and everyone can see whose access runs out next.</p>
+    </div>
+    <div class="counts" id="counts" role="group" aria-label="Filter by status">
+      <button class="count" data-f="all" aria-pressed="true"><b id="c-all">–</b><span>Everyone</span></button>
+      <button class="count t-active" data-f="active" aria-pressed="false"><b id="c-active">–</b><span>Active</span></button>
+      <button class="count t-expiring" data-f="expiring" aria-pressed="false"><b id="c-expiring">–</b><span>3 days or less</span></button>
+      <button class="count t-expired" data-f="expired" aria-pressed="false"><b id="c-expired">–</b><span>Expired</span></button>
+      <button class="count t-pending" data-f="pending" aria-pressed="false"><b id="c-pending">–</b><span>Awaiting approval</span></button>
+    </div>
+    <div class="ttg" id="ttg" hidden>
+      <span class="eyebrow">Time to grant · last 30 days</span>
+      <div class="ttg-stats" id="ttg-stats"></div>
+    </div>
+  </header>
+
+  <section class="panel" id="gantt-panel" aria-labelledby="gantt-h">
+    <div class="panel-head">
+      <h2 id="gantt-h">Current access timeline</h2>
+      <span class="hint" id="gantt-range"></span>
+    </div>
+    <div class="gantt" id="gantt"><p class="empty">Loading the timeline…</p></div>
+    <div class="g-tip" id="g-tip" hidden></div>
+  </section>
+
+  <dialog class="req" id="req" aria-labelledby="req-h">
+    <div class="req-in">
+      <div class="req-head">
+        <div>
+          <div class="eyebrow">New BEAST request · HelpDesk</div>
+          <h2 id="req-h">Renew BEAST access</h2>
+        </div>
+        <button type="button" class="link" id="req-x" aria-label="Close">Close</button>
+      </div>
+      <ol class="steps" id="req-steps">
+        <li>Employee</li><li>RT tickets</li><li>Email HelpDesk</li>
+      </ol>
+
+      <div id="req-1" class="req-step">
+        <div class="seg" id="r-who" role="group" aria-label="Who needs access" hidden>
+          <button type="button" data-who="me" aria-pressed="true">For me</button>
+          <button type="button" data-who="other" aria-pressed="false">For a colleague</button>
+        </div>
+        <div class="picker">
+          <label for="r-name">Employee name
+            <input id="r-name" type="text" maxlength="80" autocomplete="off" placeholder="Full name, e.g. Stuart Mills">
+          </label>
+          <div class="hits" id="r-hits" hidden></div>
+        </div>
+        <p class="hint" id="r-name-hint" style="margin:8px 0 0">The request goes to HelpDesk and asks for a new 14-day BEAST window for this person.</p>
+        <label for="r-email" style="margin-top:12px">Their email (CC'd on the request) <span class="hint">Filled in from AD when available</span>
+          <input id="r-email" type="email" maxlength="120" autocomplete="off" placeholder="name@plexishealth.com">
+        </label>
+      </div>
+
+      <div id="req-2" class="req-step" hidden>
+        <label for="r-rt">RT ticket(s) they'll be working on <span class="hint">Type the number after RT-</span></label>
+        <div class="addrow" style="margin-top:4px">
+          <input id="r-rt" class="mono" type="text" inputmode="numeric" value="RT-" autocomplete="off" aria-label="RT ticket number">
+          <button type="button" id="r-rt-add">Add</button>
+        </div>
+        <div class="chips" id="r-chips" style="margin-top:10px"></div>
+      </div>
+
+      <div id="req-3" class="req-step" hidden>
+        <div class="mail">
+          <div class="mail-row"><span class="k">To</span><span class="v mono" id="m-to">HelpDesk@plexishealth.com</span><button type="button" class="link" data-copy="to">Copy</button></div>
+          <div class="mail-row"><span class="k">CC</span><span class="v mono" id="m-cc">dwild@plexishealth.com; kfollett@plexishealth.com</span><button type="button" class="link" data-copy="cc">Copy</button></div>
+          <div class="mail-row"><span class="k">Subject</span><span class="v" id="m-subj"></span><button type="button" class="link" data-copy="subj">Copy</button></div>
+          <pre class="mail-body" id="m-body"></pre>
+          <div class="mail-row" style="border-top:1px solid var(--line)"><span class="k">Body</span><span class="v muted">Copy the body to paste into a new email</span><button type="button" class="link" data-copy="body">Copy</button></div>
+        </div>
+        <div class="actions" style="margin-top:12px; align-items:center">
+          <span class="hint">If Outlook doesn't open, use the Copy buttons.</span>
+          <span class="copied" id="m-copied" aria-live="polite"></span>
+        </div>
+      </div>
+
+      <p class="note err" id="r-err" hidden></p>
+      <div class="req-foot">
+        <div class="req-main">
+          <a id="m-outlook" class="btn" href="#" target="_blank" rel="noopener" hidden>Open in Outlook</a>
+          <button type="button" class="primary" id="r-next">Next</button>
+        </div>
+        <div><button type="button" id="r-back">Back</button></div>
+      </div>
+    </div>
+  </dialog>
+
+  <section class="panel" aria-labelledby="all-h">
+    <div class="panel-head">
+      <h2 id="all-h">Everyone's access</h2>
+      <span class="muted mono" id="clock" style="font-size:.8rem"></span>
+    </div>
+    <div class="actions">
+      <button class="primary" id="new-request">New BEAST request</button>
+      <button id="for-colleague" hidden>Log access for a colleague</button>
+    </div>
+    <div class="list" id="list"><p class="empty">Loading the tracker…</p></div>
+  </section>
+
+  <dialog class="req" id="editor-panel" aria-labelledby="editor-h">
+    <div class="req-in">
+    <div class="req-head">
+      <div>
+        <div class="eyebrow" id="editor-eyebrow">BEAST access · 14-day window</div>
+        <h2 id="editor-h">Log BEAST access</h2>
+      </div>
+      <button type="button" class="link" id="editor-x" aria-label="Close">Close</button>
+    </div>
+    <form class="editor" id="editor" novalidate>
+      <div class="picker" id="picker-wrap" hidden>
+        <label for="f-person">Colleague
+          <input id="f-person" type="text" autocomplete="off" placeholder="Start typing a name">
+        </label>
+        <div class="hits" id="hits" hidden></div>
+        <p class="hint" id="roster-hint" style="margin:4px 0 0"></p>
+      </div>
+      <div class="fields">
+        <label for="f-requested">Requested on
+          <input id="f-requested" type="date">
+        </label>
+        <label for="f-approved">Approved on
+          <span style="display:flex;flex-wrap:wrap;gap:8px">
+            <input id="f-approved" type="date" style="flex:1 1 150px;min-width:0">
+            <input id="f-approved-time" type="time" step="1" style="flex:1 1 150px;min-width:0" hidden aria-label="Approved at (time, optional)">
+          </span>
+          <span class="hint" id="f-time-hint" hidden>Time is optional: HelpDesk's approval time, to the second</span>
+        </label>
+        <label for="f-ticket">HelpDesk ticket # <span class="hint">Type the number after ZD-</span>
+          <input id="f-ticket" class="mono" type="text" inputmode="numeric" maxlength="40" value="ZD-" autocomplete="off">
+        </label>
+        <label for="f-note" id="f-note-wrap">JIRA ticket # <span class="hint">Type the number after RT-</span>
+          <input id="f-note" class="mono" type="text" inputmode="numeric" maxlength="40" value="RT-" autocomplete="off">
+        </label>
+        <div id="f-rts-wrap" hidden style="display:grid;gap:4px;align-content:start">
+          <label for="f-rt">JIRA ticket # <span class="hint">Type the number after RT-</span></label>
+          <div class="addrow">
+            <input id="f-rt" class="mono" type="text" inputmode="numeric" value="RT-" autocomplete="off" aria-label="RT ticket number">
+            <button type="button" id="f-rt-add">Add</button>
+          </div>
+          <div class="chips" id="f-chips"></div>
+        </div>
+      </div>
+      <p class="hint" id="f-rt-from" hidden></p>
+      <p class="hint" id="f-expiry"></p>
+      <p class="note err" id="f-err" hidden></p>
+      <div class="actions">
+        <button class="primary" type="submit" id="f-save">Save</button>
+        <button type="button" id="f-cancel">Cancel</button>
+      </div>
+    </form>
+    </div>
+  </dialog>
+
+  <footer>Access lasts 14 days from the moment HelpDesk approves it. Rows turn amber with 3 days left, red with 2 days left, and stay red once expired. When you get a new approval, use Renew to restart your 14 days.
+    <div style="margin-top:8px"><button type="button" class="link" id="open-log" style="padding:0">Change log</button> <span class="mono" id="ver-tag" hidden></span></div>
+  </footer>
+
+  <dialog class="req" id="log" aria-labelledby="log-h">
+    <div class="req-in">
+      <div class="req-head">
+        <div>
+          <div class="eyebrow">Track my BEAST (Access)</div>
+          <h2 id="log-h">Change log</h2>
+        </div>
+        <button type="button" class="link" id="log-x">Close</button>
+      </div>
+      <div class="seg" id="log-tabs" role="group" aria-label="Change log view" style="margin:0" hidden>
+        <button type="button" data-tab="act" aria-pressed="true">Access activity</button>
+        <button type="button" data-tab="ver" aria-pressed="false">Page versions</button>
+      </div>
+      <div id="log-act">
+        <label for="act-person" style="max-width:280px">Show changes for
+          <select id="act-person"><option value="">Everyone</option></select>
+        </label>
+        <ol class="log" id="act-list" style="margin-top:10px"></ol>
+      </div>
+      <ol class="log" id="log-list" reversed hidden></ol>
+    </div>
+  </dialog>
+</div>
+
+<script>
+(() => {
+  const DAY = 864e5, WINDOW = 14 * DAY, WARN = 3 * DAY, URGENT = 2 * DAY;
+  const $ = (s) => document.querySelector(s);
+  const state = { db: null, user: null, myId: null, canWrite: null, isAdmin: false, grants: [], loaded: false, filter: "all", editing: null, confirmId: null, readOnly: false, roster: [], rosterByKey: new Map(), rosterMeta: null };
+  const isAd = (id) => typeof id === "string" && id.startsWith("ad_");
+  const rosterPerson = (id) => state.rosterByKey.get(id.slice(3));
+  const initialsOf = (n) => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
+
+  function el(tag, props = {}, ...kids) {
+    const n = document.createElement(tag);
+    for (const [k, v] of Object.entries(props)) {
+      if (v == null || v === false) continue;
+      if (k === "class") n.className = v;
+      else if (k === "text") n.textContent = v;
+      else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+      else if (k === "style") n.setAttribute("style", v);
+      else n.setAttribute(k, v === true ? "" : v);
+    }
+    for (const c of kids.flat()) if (c != null && c !== false) n.append(c.nodeType ? c : document.createTextNode(String(c)));
+    return n;
+  }
+
+  // ---------- time helpers ----------
+  const pad = (n) => String(n).padStart(2, "0");
+  const toLocalInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const toDateInput = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  // HelpDesk (Zendesk) tickets always show as ZD-<number>: "123", "zd123", "ZD-123" all become "ZD-123".
+  const fmtZD = (raw) => {
+    const v = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (!v) return "";
+    const rest = v.replace(/^ZD/, "").replace(/^-+/, "");
+    return rest ? "ZD-" + rest : "";
+  };
+  // JIRA tickets always show as RT-<number>, the same way.
+  const fmtRT = (raw) => {
+    const v = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    const rest = v.replace(/^RT/, "").replace(/^-+/, "");
+    return rest ? "RT-" + rest : "";
+  };
+  // Dates always read mm/dd/yyyy.
+  const mdy = (t) => { const d = new Date(t); return `${pad(d.getMonth() + 1)}/${pad(d.getDate())}/${d.getFullYear()}`; };
+  const hm = (t) => new Date(t).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  const fmtDate = (ms) => `${mdy(ms)} ${hm(ms)}`;
+  const fmtDay = (s) => { if (!s) return ""; const d = new Date(s + "T00:00"); return isNaN(d) ? "" : mdy(d); };
+  function fmtDur(ms) {
+    const d = Math.floor(ms / DAY), h = Math.floor((ms % DAY) / 36e5), m = Math.floor((ms % 36e5) / 6e4);
+    if (d > 0) return `${d}d ${h}h`;
+    if (h > 0) return `${h}h ${m}m`;
+    return `${Math.max(m, 0)}m`;
+  }
+  function statusOf(g, now = Date.now()) {
+    const approved = g.approvedAt ? Date.parse(g.approvedAt) : NaN;
+    if (isNaN(approved)) return { key: "pending", tone: "pending", label: "Awaiting approval", text: g.requestedAt ? `Requested ${fmtDay(g.requestedAt)}` : "Not approved yet", frac: 0 };
+    const exp = approved + WINDOW, left = exp - now;
+    const frac = Math.min(Math.max(left / WINDOW, 0), 1);
+    const dayOf = Math.min(Math.floor((now - approved) / DAY) + 1, 14);
+    if (left <= 0) return { key: "expired", tone: "expired", label: "Expired", text: `Expired ${fmtDur(-left)} ago`, exp, approved, frac: 0, dayOf: 14 };
+    // 2 days or less left: still counted as "expiring" but drawn red.
+    const urgent = left <= URGENT;
+    return { key: left <= WARN ? "expiring" : "active", tone: urgent ? "urgent" : left <= WARN ? "expiring" : "active",
+      label: urgent ? "Ends within 2 days" : left <= WARN ? "Expiring soon" : "Active", text: `${fmtDur(left)} left`, exp, approved, frac, dayOf };
+  }
+  function sortKey(g) {
+    const s = statusOf(g);
+    if (s.key === "active" || s.key === "expiring") return [0, s.exp];
+    if (s.key === "pending") return [1, 0];
+    return [2, -s.exp];
+  }
+
+  // ---------- time to grant (request -> approval), counted in all hours ----------
+  const SLOW_WAIT = 2 * DAY; // waits longer than this show in amber
+  const REQ_ACTS = ["requested", "renewal-requested"], GRANT_ACTS = ["approved", "renewal-approved"];
+  const day0 = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  // Exact waits read like "1d 4h". When only a date is known, the wait is whole days: "same day", "≈ 2 days".
+  function fmtWait(ms, approx) {
+    if (!approx) return fmtDur(Math.max(ms, 0));
+    const d = Math.round(ms / DAY);
+    return d <= 0 ? "same day" : `≈ ${d} day${d === 1 ? "" : "s"}`;
+  }
+  // The latest request (new or renewal) logged for this person at or before time t.
+  function lastRequestEvent(id, t = Infinity) {
+    let best = null;
+    for (const a of state.activity || []) {
+      if (a.subject !== id || !REQ_ACTS.includes(a.action)) continue;
+      const at = Date.parse(a.at);
+      if (!isNaN(at) && at <= t && (!best || at > best)) best = at;
+    }
+    return best;
+  }
+  // When the current request was made: exact time if saved or logged, else the request date.
+  function requestTime(g, before = Infinity) {
+    if (g.renewal && g.renewal.requestedAt && !isNaN(Date.parse(g.renewal.requestedAt))) return { t: Date.parse(g.renewal.requestedAt), approx: false };
+    if (g.requestedTs && !isNaN(Date.parse(g.requestedTs))) return { t: Date.parse(g.requestedTs), approx: false };
+    const logged = lastRequestEvent(g.id, before);
+    if (logged != null) return { t: logged, approx: false };
+    if (g.requestedAt) { const t = new Date(g.requestedAt + "T00:00").getTime(); if (!isNaN(t)) return { t, approx: true }; }
+    return null;
+  }
+  // How long the current approval took. Exact when Mark approved was clicked on the day HelpDesk approved;
+  // otherwise counted in whole days from the request date to the approval date.
+  function grantWait(g) {
+    if (!g.approvedAt) return null;
+    if (g.waitMs != null && isFinite(g.waitMs)) return { ms: g.waitMs, approx: !!g.waitApprox };
+    const approved = Date.parse(g.approvedAt);
+    const grantedTs = g.grantedTs ? Date.parse(g.grantedTs) : NaN;
+    const exactGrant = !isNaN(grantedTs);
+    const gt = exactGrant ? grantedTs : approved;
+    const r = requestTime({ ...g, renewal: null }, (exactGrant ? gt : approved + DAY));
+    if (!r) return null;
+    if (exactGrant && !r.approx) return { ms: gt - r.t, approx: false };
+    return { ms: day0(gt) - day0(r.t), approx: true };
+  }
+  // How long someone has been waiting right now (new request, or a renewal on an active entry).
+  function currentWait(g, now = Date.now()) {
+    const pending = !g.approvedAt || g.renewal;
+    if (!pending) return null;
+    const r = requestTime(g);
+    if (!r) return null;
+    return { ms: now - r.t, approx: r.approx, slow: now - r.t > SLOW_WAIT };
+  }
+  // Wait for an approval being saved now: request time vs. the moment it was granted.
+  function waitForSave(id, prev, body) {
+    if (!body.approvedAt) return null;
+    const exactGrant = !!body.grantedTs;
+    const gt = exactGrant ? Date.parse(body.grantedTs) : Date.parse(body.approvedAt);
+    const r = body.requestedTs ? { t: Date.parse(body.requestedTs), approx: false }
+      : requestTime({ ...(prev || {}), ...body, id, renewal: null }, exactGrant ? gt : gt + DAY);
+    if (!r || isNaN(r.t)) return null;
+    if (exactGrant && !r.approx) return { ms: Math.max(gt - r.t, 0), approx: false };
+    return { ms: Math.max(day0(gt) - day0(r.t), 0), approx: true };
+  }
+  // Wait until Mark approved was clicked: request time to the exact click time, saved on every approval.
+  function markedWaitForSave(id, prev, body) {
+    if (!body.approvedAt || !body.markedTs) return null;
+    const mt = Date.parse(body.markedTs);
+    const r = body.requestedTs ? { t: Date.parse(body.requestedTs), approx: false }
+      : requestTime({ ...(prev || {}), ...body, id, renewal: null }, mt);
+    if (!r || isNaN(r.t) || isNaN(mt)) return null;
+    return r.approx ? { ms: Math.max(day0(mt) - day0(r.t), 0), approx: true } : { ms: Math.max(mt - r.t, 0), approx: false };
+  }
+  // For a row: the saved value, or for older entries, the latest approval click in the activity log.
+  function markedWait(g) {
+    if (!g.approvedAt) return null;
+    if (g.markedWaitMs != null && isFinite(g.markedWaitMs)) return { ms: g.markedWaitMs, approx: !!g.markedWaitApprox };
+    let mt = null;
+    for (const a of state.activity || []) {
+      if (a.subject !== g.id || !GRANT_ACTS.includes(a.action)) continue;
+      const t = Date.parse(a.at);
+      if (!isNaN(t) && (mt == null || t > mt)) mt = t;
+    }
+    if (mt == null) return null;
+    return markedWaitForSave(g.id, g, { ...g, markedTs: new Date(mt).toISOString(), requestedTs: g.requestedTs || null });
+  }
+  const summarize = (list) => {
+    const ms = list.map((w) => w.ms).sort((a, b) => a - b);
+    if (!ms.length) return null;
+    const mid = ms.length % 2 ? ms[(ms.length - 1) / 2] : (ms[ms.length / 2 - 1] + ms[ms.length / 2]) / 2;
+    return { count: ms.length, approx: list.some((w) => w.approx), avg: ms.reduce((s, x) => s + x, 0) / ms.length, median: mid, longest: ms[ms.length - 1] };
+  };
+  // Summary over the last 30 days, from the activity log so renewals and earlier cycles count too.
+  // Two measures: how long HelpDesk took (to the Approved on date), and how long until Mark approved was clicked.
+  function timeToGrantStats(now = Date.now()) {
+    const acts = (state.activity || []).slice().sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+    const lastReq = new Map(), helpdesk = [], marked = [];
+    for (const a of acts) {
+      const at = Date.parse(a.at);
+      if (isNaN(at)) continue;
+      if (REQ_ACTS.includes(a.action)) { lastReq.set(a.subject, at); continue; }
+      if (!GRANT_ACTS.includes(a.action)) continue;
+      const req = lastReq.get(a.subject);
+      lastReq.delete(a.subject);
+      if (now - at > 30 * DAY) continue;
+      if (a.waitMs != null && isFinite(a.waitMs)) helpdesk.push({ ms: a.waitMs, approx: !!a.waitApprox });
+      else if (req != null) helpdesk.push({ ms: at - req, approx: true }); // older entries: best guess
+      // The approval's log time is the click itself, so with a logged request this is exact.
+      if (a.markedWaitMs != null && isFinite(a.markedWaitMs)) marked.push({ ms: a.markedWaitMs, approx: !!a.markedWaitApprox });
+      else if (req != null) marked.push({ ms: at - req, approx: false });
+    }
+    const waiting = state.grants.map((g) => currentWait(g, now)).filter(Boolean);
+    const hd = summarize(helpdesk), mk = summarize(marked);
+    if (!hd && !mk && !waiting.length) return null;
+    return { hd, mk, waitingNow: waiting.length, longestWaiting: waiting.length ? Math.max(...waiting.map((w) => w.ms)) : null };
+  }
+  function renderTimeToGrant() {
+    const box = $("#ttg"), out = $("#ttg-stats");
+    // Time to grant is for the page owner and Editors only.
+    const st = state.loaded && state.isAdmin ? timeToGrantStats() : null;
+    box.hidden = !st;
+    if (!st) return;
+    const stat = (label, val, slow) => el("span", { class: slow ? "slow" : null }, el("b", { text: val }), label);
+    const line = (label, s, tip) => el("div", { class: "ttg-row", title: tip },
+      el("span", { class: "ttg-label", text: label }),
+      ...(s ? [
+        stat("average", (s.approx ? "≈ " : "") + fmtDur(s.avg)),
+        stat("median", (s.approx ? "≈ " : "") + fmtDur(s.median)),
+        stat("longest", (s.approx ? "≈ " : "") + fmtDur(s.longest)),
+        stat(s.count === 1 ? "request" : "requests", String(s.count)),
+      ] : [el("span", { text: "None in the last 30 days." })]));
+    out.replaceChildren(
+      line("HelpDesk took", st.hd, "From the request to the Approved on date. ≈ means only the date was known, so it's counted in whole days."),
+      line("Marked approved after", st.mk, "From the request to the moment someone clicked Mark approved on this page."),
+      ...(st.waitingNow ? [el("div", { class: "ttg-row" }, el("span", { class: "ttg-label", text: "Waiting now" }),
+        stat("", String(st.waitingNow)), stat("longest", fmtDur(st.longestWaiting), st.longestWaiting > SLOW_WAIT))] : []));
+  }
+
+  // ---------- rendering ----------
+  let renderSeq = 0;
+  async function profilesFor(ids) {
+    if (!state.user || !ids.length) return {};
+    try { return await state.user.profiles(ids); } catch { return {}; }
+  }
+  const nameOf = (ps, id) => {
+    if (isAd(id)) { const r = rosterPerson(id); return (r && r.n) || "Not in AD roster"; }
+    return (ps[id] && ps[id].name) || (id === state.myId ? "You" : "Someone");
+  };
+
+  function ruler(s) {
+    const wrap = el("div", { class: "t-" + s.tone });
+    const r = el("div", { class: "ruler", role: "img", "aria-label": s.key === "pending" ? "Not started" : `${Math.round(s.frac * 14 * 10) / 10} of 14 days left` });
+    r.append(el("div", { class: "fill", style: `width:${(s.frac * 100).toFixed(2)}%` }));
+    wrap.append(r);
+    return wrap;
+  }
+
+  async function render() {
+    const seq = ++renderSeq;
+    const now = Date.now();
+    $("#clock").textContent = new Date(now).toLocaleDateString("en-US", { weekday: "short" }) + " " + fmtDate(now);
+
+    // counts
+    const c = { all: 0, active: 0, expiring: 0, expired: 0, pending: 0 };
+    for (const g of state.grants) { c.all++; c[statusOf(g, now).key]++; }
+    for (const k of Object.keys(c)) $("#c-" + k).textContent = state.loaded ? c[k] : "–";
+    renderTimeToGrant();
+
+    const ids = state.grants.map((g) => g.id).filter((id) => !isAd(id));
+    const ps = await profilesFor(ids);
+    if (seq !== renderSeq) return;
+
+    renderGantt(ps, now);
+    $("#for-colleague").hidden = !(state.isAdmin && state.loaded && !state.readOnly);
+    renderList(ps, now);
+  }
+
+  function renderGantt(ps, now) {
+    const box = $("#gantt");
+    box.replaceChildren();
+    $("#gantt-range").textContent = "";
+    if (!state.db) { box.append(el("p", { class: "empty", text: "The timeline needs the shared tracker." })); return; }
+    if (!state.loaded) { box.append(el("p", { class: "empty", text: "Loading the timeline…" })); return; }
+    const rows = state.grants
+      .map((g) => ({ g, s: statusOf(g, now) }))
+      .filter((r) => r.s.key === "active" || r.s.key === "expiring")
+      .sort((a, b) => a.s.exp - b.s.exp);
+    if (!rows.length) { box.append(el("p", { class: "empty", text: "No one has current BEAST access. Bars appear here once a request is marked approved." })); return; }
+
+    // Time range: whole days from the earliest approval to the latest end.
+    const day0 = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+    const start = day0(Math.min(now, ...rows.map((r) => r.s.approved)));
+    const end = day0(Math.max(now, ...rows.map((r) => r.s.exp))) + DAY;
+    const span = end - start, days = Math.round(span / DAY);
+    const pct = (t) => ((t - start) / span) * 100;
+    box.style.setProperty("--day", (100 / days) + "%");
+    const fmtD = mdy;
+    $("#gantt-range").textContent = `${fmtD(start)} – ${fmtD(end - DAY)} · ${rows.length} with access`;
+
+    // Axis: a date label every few days, plus "Today".
+    const every = Math.max(1, Math.ceil(days / 5)); // mm/dd/yyyy labels are wide, so fewer of them
+    const axis = el("div", { class: "g-track" });
+    for (let i = 0; i < days; i += every) {
+      const t = start + i * DAY;
+      if (Math.abs(t + DAY / 2 - now) < DAY * every * 0.6) continue; // keep clear of the Today label
+      axis.append(el("span", { class: "g-tick", style: `left:${pct(t + DAY / 2)}%`, text: fmtD(t) }));
+    }
+    axis.append(el("span", { class: "g-tick now", style: `left:${pct(now)}%`, text: "Today" }));
+    box.append(el("div", { class: "g-row g-axis", "aria-hidden": "true" }, el("span"), axis, el("span")));
+
+    for (const { g, s } of rows) {
+      const name = nameOf(ps, g.id);
+      const left = pct(s.approved), width = pct(s.exp) - left;
+      const usedPct = Math.min(100, Math.max(0, ((now - s.approved) / WINDOW) * 100));
+      const tipLines = [name, `${s.label} · ${s.text}`, `Approved ${fmtDate(s.approved)}`, `Ends ${fmtDate(s.exp)}`];
+      const bar = el("div", {
+        class: "g-bar t-" + s.tone, tabindex: "0", role: "img",
+        "aria-label": `${name}: ${s.text}, ends ${fmtDate(s.exp)}`,
+        style: `left:${left}%;width:${width}%`,
+      }, el("span", { class: "g-used", style: `width:${usedPct}%` }), el("span", { class: "g-rest" }));
+      const show = (e) => showTip(bar, tipLines);
+      bar.addEventListener("mouseenter", show);
+      bar.addEventListener("focus", show);
+      bar.addEventListener("mouseleave", hideTip);
+      bar.addEventListener("blur", hideTip);
+      const track = el("div", { class: "g-track" }, bar, el("span", { class: "g-now", style: `left:${pct(now)}%` }));
+      box.append(el("div", { class: "g-row" },
+        el("span", { class: "g-name", title: name, text: name }),
+        track,
+        el("span", { class: "g-left-txt", text: s.text })));
+    }
+  }
+  function showTip(bar, lines) {
+    const tip = $("#g-tip");
+    tip.replaceChildren(el("b", { text: lines[0] }), ...lines.slice(1).map((l) => el("span", { text: l })));
+    tip.hidden = false;
+    const panel = $("#gantt-panel").getBoundingClientRect(), r = bar.getBoundingClientRect();
+    const w = tip.offsetWidth;
+    let x = r.left - panel.left + r.width / 2 - w / 2;
+    x = Math.max(8, Math.min(x, panel.width - w - 8));
+    tip.style.left = x + "px";
+    tip.style.top = (r.bottom - panel.top + 8) + "px";
+  }
+  function hideTip() { $("#g-tip").hidden = true; }
+
+  function renderMine(ps, now) {
+    const body = $("#mine-body");
+    body.replaceChildren();
+    $("#for-colleague").hidden = !(state.isAdmin && state.loaded && !state.readOnly);
+    if (!state.db) { body.append(el("p", { class: "note", text: "Sign in with your GitHub token to log and see BEAST access." })); return; }
+    if (!state.loaded) { body.append(el("p", { class: "note", text: "Connecting to the shared tracker…" })); return; }
+    if (!state.myId) { body.append(el("p", { class: "note", text: "Sign in with your GitHub token to log your own access." })); return; }
+    const g = state.grants.find((x) => x.id === state.myId);
+    if (!g) {
+      if (state.readOnly) { body.append(el("p", { class: "note", text: "You have view-only access to this page. Ask the page owner for Contributor access to log your own BEAST access." })); return; }
+      body.append(el("div", {}, el("div", { class: "big muted", text: "No access logged" }),
+        el("p", { class: "muted", style: "margin:6px 0 0", text: "Use New BEAST request to email HelpDesk. Your request shows here as awaiting approval, and your countdown starts once you mark it approved." })));
+      return;
+    }
+    const s = statusOf(g, now);
+    const facts = el("div", { class: "facts" });
+    if (s.approved) facts.append(el("span", {}, "Approved ", el("b", { text: fmtDate(s.approved) })), el("span", {}, "Ends ", el("b", { text: fmtDate(s.exp) })));
+    if (g.requestedAt) facts.append(el("span", {}, "Requested ", el("b", { text: fmtDay(g.requestedAt) })));
+    if (g.ticket) facts.append(el("span", {}, "Ticket ", el("b", { class: "mono", text: fmtZD(g.ticket) })));
+    if (Array.isArray(g.rtTickets) && g.rtTickets.length) facts.append(el("span", {}, "Working on ", el("b", { class: "mono", text: g.rtTickets.map(String).join(", ") })));
+    if (g.note) facts.append(el("span", {}, "JIRA ", el("b", { text: fmtRT(g.note) })));
+    const left = el("div", { style: "display:grid;gap:10px;min-width:0" },
+      el("div", { style: "display:flex;gap:12px;align-items:center;flex-wrap:wrap" },
+        el("span", { class: "big", text: s.key === "pending" ? "Waiting" : s.text })),
+      s.key === "pending" ? null : el("div", {}, ruler(s), el("div", { class: "ruler-labels" }, el("span", { text: "Day 1" }), el("span", { text: `Day ${s.dayOf} of 14` }), el("span", { text: "Day 14" }))),
+      facts);
+    const acts = el("div", { class: "actions" });
+    if (!state.readOnly) {
+      if (s.key === "pending") acts.append(el("button", { class: "primary", onclick: () => openEditor(g.id, g, { approveNow: true }), text: "Mark approved" }));
+      else if (g.renewal) acts.append(el("button", { class: "primary", onclick: () => openEditor(g.id, g, { renew: true }), text: "Renewal approved" }));
+      else acts.append(el("button", { class: s.key === "active" ? "" : "primary", onclick: () => openRenew(g, (ps[g.id] && ps[g.id].name) || ""), text: "Renew" }));
+      acts.append(el("button", { onclick: () => openEditor(g.id, g), text: "Edit" }));
+      acts.append(removeControl(g.id));
+    }
+    // Status tags sit at the far right, after the buttons.
+    if (g.renewal) acts.append(el("span", { class: "pill t-pending", text: "Renewal requested " + fmtDate(Date.parse(g.renewal.requestedAt)) }));
+    acts.append(el("span", { class: "pill t-" + s.tone, text: s.label }));
+    body.append(el("div", { class: "mine" }, left, acts));
+  }
+
+  function removeControl(id) {
+    if (state.confirmId === id) {
+      return el("span", { class: "confirm" }, "Remove this entry?",
+        el("button", { class: "danger", onclick: () => removeGrant(id), text: "Remove" }),
+        el("button", { onclick: () => { state.confirmId = null; render(); }, text: "Keep" }));
+    }
+    return el("button", { class: "danger", onclick: () => { state.confirmId = id; render(); }, text: "Remove" });
+  }
+
+  function renderList(ps, now) {
+    const list = $("#list");
+    list.replaceChildren();
+    if (!state.db) { list.append(el("p", { class: "empty", text: "The shared tracker isn't available in this view." })); return; }
+    if (!state.loaded) { list.append(el("p", { class: "empty", text: "Loading the tracker…" })); return; }
+    let rows = state.grants.slice().sort((a, b) => { const x = sortKey(a), y = sortKey(b); return x[0] - y[0] || x[1] - y[1]; });
+    if (state.filter !== "all") rows = rows.filter((g) => statusOf(g, now).key === state.filter);
+    if (!state.grants.length) { list.append(el("p", { class: "empty", text: "No one has logged BEAST access yet. When HelpDesk approves yours, log it above and your 14-day countdown starts." })); return; }
+    if (!rows.length) { list.append(el("p", { class: "empty", text: "Nobody matches this filter right now." })); return; }
+    for (const g of rows) {
+      const s = statusOf(g, now);
+      const mine = g.id === state.myId;
+      const p = ps[g.id];
+      const rp = isAd(g.id) ? rosterPerson(g.id) : null;
+      const nm = nameOf(ps, g.id);
+      // JIRA ticket # plus any RT tickets from the request, without repeats.
+      const jira = [...new Set([fmtRT(g.note), ...(Array.isArray(g.rtTickets) ? g.rtTickets.map(fmtRT) : [])].filter(Boolean))].join(", ");
+      const subBits = [jira, g.ticket ? fmtZD(g.ticket) : ""].filter(Boolean).map(String);
+      const who = el("div", { class: "who" },
+        isAd(g.id) ? el("span", { class: "initials", "aria-hidden": "true", text: initialsOf(rp && rp.n) })
+          : p && p.avatarUrl ? el("img", { src: p.avatarUrl, alt: "" }) : null,
+        el("div", { style: "min-width:0" },
+          el("div", { class: "name", text: nm }),
+          subBits.length ? el("div", { class: "sub", text: subBits.join(" · ") }) : null));
+      // Waiting time for an open request; time it took to grant for an approved one.
+      // Only the page owner and Editors see waits and time to grant.
+      const cw = state.isAdmin ? currentWait(g, now) : null, gw = state.isAdmin ? grantWait(g) : null;
+      const waitLine = cw
+        ? el("div", { class: "wait" + (cw.slow ? " slow" : ""), text: `${g.renewal ? "Renewal waiting" : "Waiting"} ${cw.approx ? "since " + fmtDay(g.requestedAt) : fmtDur(cw.ms)}${cw.slow ? " · over 2 days" : ""}` })
+        : null;
+      // When Mark approved was clicked later than HelpDesk approved, show that delay too.
+      const mw = state.isAdmin ? markedWait(g) : null;
+      const showMarked = mw && (!gw || gw.approx || Math.abs(mw.ms - gw.ms) >= 36e5);
+      const grantedText = [gw ? `Granted in ${fmtWait(gw.ms, gw.approx)}` : "", showMarked ? `marked approved after ${fmtWait(mw.ms, mw.approx)}` : ""].filter(Boolean).join(" · ");
+      const grantedLine = grantedText ? el("div", { class: "wait", text: grantedText.charAt(0).toUpperCase() + grantedText.slice(1) }) : null;
+      const when = el("div", { class: "when" },
+        el("div", { class: "line" },
+          el("span", { class: "mono", style: "font-weight:500", text: s.key !== "pending" || !cw ? s.text : cw.approx ? `Waiting since ${fmtDay(g.requestedAt)}` : `Waiting ${fmtDur(cw.ms)}` }),
+          el("span", { class: "muted", text: s.exp ? `Ends ${fmtDate(s.exp)}` : (cw && !cw.approx && g.requestedAt ? `Requested ${fmtDay(g.requestedAt)}` : "") })),
+        s.key === "pending" ? null : ruler(s),
+        s.key === "pending" ? (cw && cw.slow ? el("div", { class: "wait slow", text: "Waiting over 2 days" }) : null) : (waitLine || grantedLine));
+      const end = el("div", { class: "row-end" });
+      // Everyone gets these buttons on their own row; the owner and Editors get them on every row.
+      if ((state.isAdmin || mine) && !state.readOnly) {
+        if (s.key !== "pending") {
+          end.append(g.renewal
+            ? el("button", { class: "link", onclick: () => openEditor(g.id, g, { renew: true }), text: "Renewal approved" })
+            : el("button", { class: "link", onclick: () => openRenew(g, isAd(g.id) ? ((rp && rp.n) || "") : ((p && p.name) || "")), text: "Renew" }));
+        } else {
+          // Pending colleague entry: opens the editor with the approval time set to now, ready to add the ZD ticket and save.
+          end.append(el("button", { class: "primary", onclick: () => openEditor(g.id, g, { approveNow: true }), text: "Mark approved" }));
+        }
+        end.append(el("button", { class: "link", onclick: () => openEditor(g.id, g), text: "Edit" }));
+        end.append(removeControl(g.id));
+      }
+      // Status tags sit at the far right, after any buttons.
+      if (g.renewal) end.append(el("span", { class: "pill t-pending", text: "Renewal requested" }));
+      end.append(el("span", { class: "pill t-" + s.tone, text: s.label }));
+      list.append(el("div", { class: "row" }, who, when, end));
+    }
+  }
+
+  // ---------- editor ----------
+  let pickedId = null, editOpts = {}, editGrant = null, rtFromRequest = false, rtEditable = false, editRts = [], timeEditable = false;
+  function renderEditChips() {
+    const box = $("#f-chips");
+    box.replaceChildren();
+    if (!editRts.length) box.append(el("span", { class: "hint", text: "No RT tickets yet." }));
+    editRts.forEach((t, i) => box.append(el("span", { class: "chip" }, t,
+      el("button", { type: "button", "aria-label": "Remove " + t, onclick: () => { editRts.splice(i, 1); renderEditChips(); }, text: "×" }))));
+  }
+  function addEditRt() {
+    const inp = $("#f-rt");
+    const t = normRt(inp.value);
+    if (t === "") return true;
+    if (t === null) { showError("Use an RT ticket number like 27740 or RT-27740."); return false; }
+    showError("");
+    if (!editRts.includes(t)) editRts.push(t);
+    inp.value = "RT-";
+    renderEditChips();
+    inp.focus();
+    return true;
+  }
+  function openEditor(targetId, g, opts = {}) {
+    editOpts = opts; editGrant = g;
+    state.editing = targetId;
+    pickedId = targetId;
+    const forOther = targetId === null || targetId !== state.myId;
+    $("#editor-h").textContent = opts.renew ? "Renew BEAST access"
+      : opts.approveNow ? "Mark BEAST access approved"
+      : g ? "Edit BEAST access"
+      : forOther ? "Log access for a colleague" : "Log your BEAST access";
+    $("#picker-wrap").hidden = targetId !== null;
+    $("#f-person").value = "";
+    $("#hits").hidden = true;
+    const m = state.rosterMeta;
+    $("#roster-hint").textContent = m && state.roster.length
+      ? `Searches the AD roster (${state.roster.length} people, synced ${fmtDate(Date.parse(m.syncedAt))}). Type at least 2 letters.`
+      : "The AD roster hasn't been loaded yet, so there's no one to pick.";
+    const now = new Date();
+    $("#f-requested").value = (g && g.requestedAt) || (opts.renew || targetId === null || opts.pending || opts.approveNow ? toDateInput(now) : "");
+    // Mark approved and Renewal approved start with a blank date: pick the day HelpDesk actually approved it.
+    if (opts.renew || opts.approveNow || opts.pending) $("#f-approved").value = "";
+    else $("#f-approved").value = g && g.approvedAt ? toDateInput(new Date(g.approvedAt)) : "";
+    // Only when editing a record that's already approved: an optional exact approval time (to the second).
+    timeEditable = !!(g && g.approvedAt) && !opts.renew && !opts.approveNow;
+    $("#f-approved-time").hidden = !timeEditable;
+    $("#f-time-hint").hidden = !timeEditable;
+    $("#f-approved-time").value = "";
+    if (timeEditable) {
+      const a = new Date(g.approvedAt);
+      // A saved approval at exactly 12:00:00 AM means no time was given: leave the box blank.
+      if (a.getHours() || a.getMinutes() || a.getSeconds()) $("#f-approved-time").value = `${pad(a.getHours())}:${pad(a.getMinutes())}:${pad(a.getSeconds())}`;
+    }
+    $("#f-ticket").value = fmtZD(g && g.ticket) || "ZD-";
+    $("#f-note").value = fmtRT(g && g.note) || "RT-";
+    // RT- tickets from the original request carry over; don't ask for them again.
+    const reqRts = [...new Set([fmtRT(g && g.note), ...((g && Array.isArray(g.rtTickets)) ? g.rtTickets.map(fmtRT) : [])].filter(Boolean))];
+    // Editing access that's already granted: the RT tickets are an editable list next to the HelpDesk ticket.
+    rtEditable = !!(g && g.approvedAt) && !opts.renew && !opts.approveNow;
+    editRts = rtEditable ? reqRts.slice() : [];
+    rtFromRequest = !rtEditable && !!(g && Array.isArray(g.rtTickets) && g.rtTickets.length);
+    $("#f-rts-wrap").hidden = !rtEditable;
+    $("#f-rt").value = "RT-";
+    renderEditChips();
+    $("#f-note-wrap").hidden = rtFromRequest || rtEditable;
+    $("#f-rt-from").hidden = !rtFromRequest;
+    $("#f-rt-from").textContent = rtFromRequest ? `JIRA ticket #: ${reqRts.join(", ")} (from the original request)` : "";
+    if (opts.renew) $("#f-ticket").value = "ZD-";
+    showError("");
+    updateExpiryHint();
+    // Opens as a modal, like New BEAST request.
+    $("#editor-eyebrow").textContent = opts.renew ? "Renewal approved · 14-day window"
+      : opts.approveNow ? "Mark approved · 14-day window"
+      : targetId === null ? "Log access · 14-day window" : "Edit access · 14-day window";
+    const ed = $("#editor-panel");
+    if (!ed.open) { try { ed.showModal(); } catch { ed.setAttribute("open", ""); } }
+    (targetId === null ? $("#f-person") : $("#f-approved")).focus({ preventScroll: true });
+  }
+  function closeEditor() {
+    state.editing = null; pickedId = null;
+    const ed = $("#editor-panel");
+    if (ed.open) { try { ed.close(); } catch { ed.removeAttribute("open"); } }
+  }
+  // Esc or the Close link closes it the same way as Cancel.
+  $("#editor-panel").addEventListener("close", () => { state.editing = null; pickedId = null; });
+  $("#editor-x").addEventListener("click", closeEditor);
+  function showError(msg) { const e = $("#f-err"); e.textContent = msg; e.hidden = !msg; }
+  // Approval is picked as a date only. It counts from the start of that day (12:00 AM),
+  // unless it's the same date already saved, in which case the saved time is kept.
+  function approvalFromInput() {
+    const v = $("#f-approved").value;
+    if (!v) return null;
+    // An exact time typed in Edit wins: the countdown and waits use it.
+    const tm = timeEditable ? $("#f-approved-time").value : "";
+    if (tm) return new Date(`${v}T${tm.length === 5 ? tm + ":00" : tm}`).getTime();
+    if (timeEditable) return new Date(v + "T00:00").getTime();
+    if (editGrant && editGrant.approvedAt && !editOpts.renew && toDateInput(new Date(editGrant.approvedAt)) === v) return Date.parse(editGrant.approvedAt);
+    return new Date(v + "T00:00").getTime();
+  }
+  function updateExpiryHint() {
+    const t = approvalFromInput();
+    $("#f-expiry").textContent = t != null && !isNaN(t) ? `Access ends ${fmtDate(t + WINDOW)}, 14 days after approval.`
+      : (editOpts.approveNow || editOpts.renew) ? "Pick the date HelpDesk approved it to start the 14-day countdown."
+      : "With no approval date, this shows as awaiting approval.";
+  }
+  $("#f-approved").addEventListener("input", updateExpiryHint);
+  $("#f-approved-time").addEventListener("input", updateExpiryHint);
+  // Ticket fields always hold their prefix as text: type 12345 and the box reads RT-12345 (or ZD-12345).
+  // The prefix can't be deleted, and a pasted "RT-123" or "rt 123" doesn't double it.
+  function bindPrefix(inp, pre) {
+    const letters = pre.replace("-", "");
+    const fix = () => {
+      let v = inp.value.toUpperCase().replace(/\s+/g, "");
+      while (v.startsWith(letters)) v = v.slice(letters.length).replace(/^-+/, "");
+      inp.value = pre + v.replace(/^-+/, "");
+    };
+    inp.addEventListener("input", fix);
+    inp.addEventListener("focus", () => { if (!inp.value.startsWith(pre)) fix(); requestAnimationFrame(() => { try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch { } }); });
+    inp.addEventListener("keydown", (e) => {
+      const s = inp.selectionStart, en = inp.selectionEnd;
+      if ((e.key === "Backspace" && s <= pre.length && en <= pre.length) || (e.key === "Delete" && s < pre.length)) e.preventDefault();
+      if ((e.key === "Home" || e.key === "ArrowLeft") && s <= pre.length) { e.preventDefault(); inp.setSelectionRange(pre.length, pre.length); }
+    });
+  }
+  bindPrefix($("#f-note"), "RT-");
+  bindPrefix($("#f-ticket"), "ZD-");
+  bindPrefix($("#r-rt"), "RT-");
+  bindPrefix($("#f-rt"), "RT-");
+  $("#f-rt-add").addEventListener("click", addEditRt);
+  // Enter in the RT box adds the ticket instead of saving the form.
+  $("#f-rt").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addEditRt(); } });
+  $("#f-cancel").addEventListener("click", closeEditor);
+
+  $("#f-person").addEventListener("focus", () => runSearch(""));
+  $("#f-person").addEventListener("input", (e) => { pickedId = null; runSearch(e.target.value); });
+  let searchSeq = 0;
+  async function runSearch(q) {
+    const seq = ++searchSeq;
+    // The colleague picker searches the AD roster only.
+    const hits = [];
+    if (seq !== searchSeq) return;
+    const ql = q.trim().toLowerCase();
+    const adHits = ql.length < 2 ? [] : state.roster
+      .filter((r) => r.n.toLowerCase().includes(ql))
+      .slice(0, 8);
+    const pick = (id, name) => {
+      $("#hits").hidden = true;
+      const g = state.grants.find((x) => x.id === id);
+      if (g) openEditor(id, g);
+      pickedId = id;
+      $("#picker-wrap").hidden = false;
+      $("#f-person").value = name;
+    };
+    const box = $("#hits");
+    box.replaceChildren();
+    for (const h of hits) {
+      box.append(el("button", { type: "button", onclick: () => pick(h.id, h.name) },
+        el("img", { src: h.avatarUrl, alt: "" }), el("span", { text: h.name }), el("span", { class: "src", text: "Claude" })));
+    }
+    for (const r of adHits) {
+      box.append(el("button", { type: "button", onclick: () => pick("ad_" + r.k, r.n) },
+        el("span", { class: "initials", "aria-hidden": "true", text: initialsOf(r.n) }),
+        el("span", { text: r.n }),
+        el("span", { class: "src", text: "AD" })));
+    }
+    box.hidden = !(hits.length || adHits.length);
+  }
+
+  $("#editor").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const target = pickedId;
+    if (!target) { showError("Pick a colleague from the list first."); return; }
+    // A ticket typed in the RT box but not added yet still counts.
+    if (rtEditable && !addEditRt()) return;
+    const t = approvalFromInput();
+    // Approving needs the date HelpDesk approved it; saving it blank would leave the entry waiting.
+    if (t == null && (editOpts.approveNow || editOpts.renew)) { showError("Pick the date HelpDesk approved it in Approved on."); $("#f-approved").focus(); return; }
+    let approvedAt = null;
+    if (t != null) {
+      if (isNaN(t)) { showError("The approval date isn't valid. Pick it from the calendar."); return; }
+      if (t > Date.now()) { showError("The approval date is in the future. Use the date HelpDesk actually approved it."); return; }
+      approvedAt = new Date(t).toISOString();
+    }
+    const prevG = state.grants.find((x) => x.id === target) || null;
+    const renewing = !!editOpts.renew;
+    const nowMs = Date.now();
+    // Exact request time: the renewal request when approving a renewal; otherwise keep the saved one
+    // as long as the request date wasn't changed.
+    let requestedAt = $("#f-requested").value || null, requestedTs = null;
+    if (renewing && prevG && prevG.renewal && prevG.renewal.requestedAt) {
+      requestedTs = prevG.renewal.requestedAt;
+      requestedAt = toDateInput(new Date(requestedTs));
+    } else if (prevG && prevG.requestedTs && requestedAt === toDateInput(new Date(prevG.requestedTs))) {
+      requestedTs = prevG.requestedTs;
+    }
+    // Exact grant time: when approval is marked on the same day HelpDesk approved, use the click time.
+    // A back-dated approval only has its date, so its wait is counted in whole days.
+    const newlyGranted = !!approvedAt && (renewing || !prevG || !prevG.approvedAt);
+    let grantedTs = null;
+    if (newlyGranted && toDateInput(new Date(approvedAt)) === toDateInput(new Date(nowMs))) grantedTs = new Date(nowMs).toISOString();
+    else if (approvedAt && prevG && prevG.approvedAt === approvedAt && !renewing) grantedTs = prevG.grantedTs || null;
+    // An exact approval time typed in Edit is HelpDesk's real approval moment, so "HelpDesk took" becomes exact.
+    if (approvedAt && timeEditable && $("#f-approved-time").value) grantedTs = approvedAt;
+    // Marked approved: the exact click time, saved on every approval (back-dated ones too).
+    let markedTs = null;
+    if (newlyGranted) markedTs = new Date(nowMs).toISOString();
+    else if (approvedAt && prevG && !renewing) markedTs = prevG.markedTs || null;
+    const body = {
+      approvedAt,
+      requestedAt,
+      requestedTs,
+      grantedTs,
+      markedTs,
+      ticket: fmtZD($("#f-ticket").value).slice(0, 40),
+      // Editing granted access saves the edited RT list (the old single JIRA ticket # is folded into it).
+      note: rtEditable ? "" : rtFromRequest ? ((editGrant && editGrant.note) || "") : fmtRT($("#f-note").value).slice(0, 40),
+      rtTickets: rtEditable ? editRts.slice(0, 20) : (editGrant && Array.isArray(editGrant.rtTickets)) ? editGrant.rtTickets : [],
+      // Saving a renewal approval closes the open renewal request; any other edit keeps it.
+      renewal: editOpts.renew ? null : ((editGrant && editGrant.renewal) || null),
+      updatedBy: state.myId,
+      updatedAt: new Date().toISOString(),
+    };
+    const w = waitForSave(target, prevG, body);
+    body.waitMs = w ? Math.round(w.ms) : null;
+    body.waitApprox = w ? w.approx : null;
+    const lw = markedWaitForSave(target, prevG, body);
+    body.markedWaitMs = lw ? Math.round(lw.ms) : null;
+    body.markedWaitApprox = lw ? lw.approx : null;
+    const btn = $("#f-save");
+    btn.disabled = true; btn.textContent = "Saving…";
+    const prev = prevG;
+    const action = editOpts.renew ? "renewal-approved"
+      : !prev ? (approvedAt ? "approved" : "logged")
+      : (!prev.approvedAt && approvedAt) ? "approved" : "edited";
+    // The wait is saved as its own field (shown only to the owner and Editors), not in the detail text.
+    const detail = [approvedAt ? "Approved " + mdy(Date.parse(approvedAt)) : "", body.ticket].filter(Boolean).join(" · ");
+    try {
+      await state.db.collection("grants").doc(target).set(body);
+      // Approvals carry the wait so the time-to-grant summary keeps it after renewals.
+      logActivity(target, action, detail, GRANT_ACTS.includes(action) && (w || lw)
+        ? { waitMs: body.waitMs, waitApprox: body.waitApprox, markedWaitMs: body.markedWaitMs, markedWaitApprox: body.markedWaitApprox } : null);
+      closeEditor();
+    } catch (err) {
+      if (err && err.code === "invalid_argument") showError("You can't save this entry. You can update only your own entry; ask the page owner or an Editor to change someone else's.");
+      else if (err && err.code === "quota_exceeded") showError("The tracker is full. Ask the page owner to remove old entries.");
+      else showError("Couldn't save just now. Check your connection and try again.");
+    } finally { btn.disabled = false; btn.textContent = "Save"; }
+  });
+
+  async function removeGrant(id) {
+    state.confirmId = null;
+    try { await state.db.collection("grants").doc(id).delete(); logActivity(id, "removed", ""); }
+    catch { render(); }
+  }
+
+  // ---------- renew request modal (same steps as dashboard #6: employee, RT tickets, HelpDesk email) ----------
+  const HD = "HelpDesk@plexishealth.com";
+  // Copied on every BEAST request: Derek Wild and Kevin Follett.
+  const ALWAYS_CC = ["dwild@plexishealth.com", "kfollett@plexishealth.com"];
+  const req = { grant: null, step: 1, rts: [], mode: "renew", who: "me", target: null, myName: "", myEmail: "" };
+  // Can this viewer record the request on the board for req.target?
+  const canLogTarget = () => !!(state.db && req.target && (req.target === state.myId ? !state.readOnly : (state.isAdmin && !state.readOnly)));
+  const dlg = $("#req");
+  function normRt(raw) {
+    const v = String(raw || "").trim().toUpperCase().replace(/\s+/g, "");
+    if (!v || v === "RT" || v === "RT-") return "";
+    const m = v.match(/^(?:RT-?)?(\d{1,7})$/);
+    return m ? "RT-" + m[1] : null;
+  }
+  const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+  // CC: Derek Wild and Kevin Follett always, plus the person getting access (skipped if blank or already listed).
+  function ccList() {
+    const person = $("#r-email").value.trim().toLowerCase();
+    return ALWAYS_CC.concat(person && EMAIL_RE.test(person) && !ALWAYS_CC.includes(person) ? [person] : []);
+  }
+  function emailParts() {
+    const name = $("#r-name").value.trim();
+    return {
+      cc: ccList(),
+      subj: "Requesting BEAST Access: " + name,
+      body: "Hello HD,\r\n\r\nI am requesting that " + name + " be granted permission to access to BEAST.\r\n\r\nThey are working on " + req.rts.join(", "),
+    };
+  }
+  function reqError(msg) { const e = $("#r-err"); e.textContent = msg; e.hidden = !msg; }
+  function renderChips() {
+    const box = $("#r-chips");
+    box.replaceChildren();
+    if (!req.rts.length) box.append(el("span", { class: "hint", text: "No RT tickets added yet." }));
+    req.rts.forEach((t, i) => box.append(el("span", { class: "chip" }, t,
+      el("button", { type: "button", "aria-label": "Remove " + t, onclick: () => { req.rts.splice(i, 1); renderChips(); }, text: "×" }))));
+  }
+  function addRt() {
+    const inp = $("#r-rt");
+    const t = normRt(inp.value);
+    if (t === "") return;
+    if (t === null) { reqError("Use an RT ticket number like 27740 or RT-27740."); return; }
+    reqError("");
+    if (!req.rts.includes(t)) req.rts.push(t);
+    inp.value = "RT-";
+    renderChips();
+    inp.focus();
+  }
+  function showStep(n) {
+    req.step = n;
+    for (let i = 1; i <= 3; i++) $("#req-" + i).hidden = i !== n;
+    [...$("#req-steps").children].forEach((li, i) => { li.className = i + 1 === n ? "on" : i + 1 < n ? "done" : ""; });
+    $("#r-back").hidden = n === 1;
+    $("#m-outlook").hidden = n !== 3;
+    $("#r-next").textContent = n !== 3 ? "Next"
+      : req.mode === "renew" ? "I've sent it: mark renewal requested"
+      : canLogTarget() ? "I've sent it: add to the board" : "Done";
+    $("#m-copied").textContent = "";
+    if (n === 3) {
+      const { subj, body, cc } = emailParts();
+      $("#m-cc").textContent = cc.join("; ");
+      $("#m-subj").textContent = subj;
+      $("#m-body").textContent = body.replace(/\r\n/g, "\n");
+      $("#m-outlook").href = "mailto:" + HD + "?cc=" + encodeURIComponent(cc.join(",")) + "&subject=" + encodeURIComponent(subj) + "&body=" + encodeURIComponent(body);
+    }
+    reqError("");
+    const focusEl = n === 1 ? $("#r-name") : n === 2 ? $("#r-rt") : $("#r-next");
+    setTimeout(() => focusEl.focus(), 0);
+  }
+  function setWho(who) {
+    req.who = who;
+    for (const b of $("#r-who").children) b.setAttribute("aria-pressed", String(b.dataset.who === who));
+    $("#r-hits").hidden = true;
+    if (who === "me") {
+      req.target = state.myId;
+      $("#r-name").value = req.myName;
+      $("#r-email").value = req.myEmail || "";
+      $("#r-name-hint").textContent = state.myId ? "Your request is added to the board as awaiting approval once you've sent it." : "Sign in with your GitHub token to have this request added to the board.";
+    } else {
+      req.target = null;
+      $("#r-name").value = "";
+      $("#r-email").value = "";
+      $("#r-name-hint").textContent = state.isAdmin
+        ? "Pick them from the AD roster to add the request to the board, or type any name to only draft the email."
+        : "Type their full name. You'll get the email to send; only the page owner or an Editor can add other people to the board.";
+    }
+    $("#r-name").readOnly = false;
+    $("#r-email").readOnly = false;
+    lockMe();
+  }
+  function rosterSuggest() {
+    const box = $("#r-hits");
+    box.replaceChildren();
+    const ql = $("#r-name").value.trim().toLowerCase();
+    // Colleague mode, or "me" when AD couldn't match the sign-in, so the person can pick themselves.
+    const pickSelf = req.who === "me" && !req.meAd;
+    if (req.mode !== "new" || !(req.who === "other" || pickSelf) || ql.length < 2) { box.hidden = true; return; }
+    const hits = state.roster.filter((r) => r.n.toLowerCase().includes(ql)).slice(0, 8);
+    for (const r of hits) {
+      box.append(el("button", { type: "button", onclick: () => {
+        if (req.who === "other") req.target = "ad_" + r.k; // "me" keeps the signed-in person as the board entry
+        $("#r-name").value = r.n; $("#r-email").value = r.e || ""; box.hidden = true; } },
+        el("span", { class: "initials", "aria-hidden": "true", text: initialsOf(r.n) }),
+        el("span", { text: r.n }),
+        el("span", { class: "src", text: "AD" })));
+    }
+    box.hidden = !hits.length;
+  }
+  $("#r-name").addEventListener("input", () => {
+    if (req.mode !== "new") return;
+    if (req.who === "other") req.target = null;
+    rosterSuggest();
+  });
+  for (const b of $("#r-who").children) b.addEventListener("click", () => setWho(b.dataset.who));
+
+  // Find the signed-in person in the AD roster: by work email first, then by name.
+  const nameParts = (n) => {
+    let s = String(n || "").toLowerCase().replace(/[^a-z,\s'-]/g, " ").trim();
+    if (s.includes(",")) { const [last, first] = s.split(","); s = `${first} ${last}`; } // "Last, First"
+    const w = s.split(/[\s,]+/).filter(Boolean);
+    return w.length ? { full: w.join(" "), firstLast: w[0] + " " + w[w.length - 1] } : null;
+  };
+  function findInRoster(name, email) {
+    const em = String(email || "").trim().toLowerCase();
+    if (em) {
+      const exact = state.roster.find((r) => r.e === em);
+      if (exact) return exact;
+      const local = em.split("@")[0];
+      const byLocal = state.roster.filter((r) => r.e && r.e.split("@")[0] === local);
+      if (byLocal.length === 1) return byLocal[0];
+    }
+    const k = nameParts(name);
+    if (!k) return null;
+    const hits = state.roster.filter((r) => { const rk = nameParts(r.n); return rk && (rk.full === k.full || rk.firstLast === k.firstLast); });
+    return hits.length === 1 ? hits[0] : null;
+  }
+  let meProfile = null;
+  async function loadMe() {
+    if (!meProfile && state.user) { try { const m = await state.user.me(); meProfile = { name: (m && m.name) || "", email: (m && m.email) || "" }; } catch { } }
+    applyMe();
+  }
+  // AD wins when there's a match; otherwise fall back to what claude.ai shares.
+  function applyMe() {
+    const p = meProfile || { name: "", email: "" };
+    req.meAd = findInRoster(p.name, p.email);
+    req.myName = req.meAd ? req.meAd.n : p.name;
+    req.myEmail = req.meAd ? (req.meAd.e || p.email) : p.email;
+  }
+  // Contributors can't change their own name or email once AD has matched them.
+  function lockMe() {
+    const lock = req.mode === "new" && req.who === "me" && !(state.isAdmin && !state.readOnly) && !!req.meAd;
+    $("#r-name").readOnly = lock;
+    $("#r-email").readOnly = lock;
+    if (req.mode === "new" && req.who === "me") {
+      $("#r-name-hint").textContent = req.meAd
+        ? "Your name and email come from AD. " + (state.myId ? "Your request is added to the board as awaiting approval once you've sent it." : "")
+        : state.roster.length
+          ? "We couldn't match your sign-in to the AD roster. Start typing your name and pick yourself from the list."
+          : "The AD roster isn't loaded yet, so type your full name and work email.";
+    }
+  }
+  // If the roster arrives while the request is open, fill in from AD then.
+  function refreshMeFromRoster() {
+    if (!dlg.open || req.mode !== "new" || req.who !== "me" || req.meAd) return;
+    applyMe();
+    if (req.meAd) { $("#r-name").value = req.myName; $("#r-email").value = req.myEmail; $("#r-hits").hidden = true; }
+    lockMe();
+  }
+  async function openNewRequest(who = "me") {
+    req.mode = "new"; req.grant = null; req.rts = [];
+    $("#req-h").textContent = "New BEAST access request";
+    // Only the owner and Editors can request or log access for someone else.
+    const canDoOthers = state.isAdmin && !state.readOnly;
+    $("#r-who").hidden = !canDoOthers;
+    await loadMe();
+    setWho(who === "other" && canDoOthers ? "other" : "me");
+    $("#r-rt").value = "RT-";
+    renderChips();
+    showStep(1);
+    try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); }
+  }
+  $("#new-request").addEventListener("click", () => openNewRequest("me"));
+  // Log access for a colleague runs the same steps as New BEAST request, starting on "For a colleague":
+  // pick them from AD, add RT tickets, email HelpDesk, and they're added to the board as awaiting approval.
+  $("#for-colleague").addEventListener("click", () => openNewRequest("other"));
+
+  function openRenew(g, name) {
+    req.mode = "renew"; req.target = g.id;
+    $("#r-name").readOnly = false;
+    $("#r-email").readOnly = false;
+    $("#req-h").textContent = "Renew BEAST access";
+    $("#r-who").hidden = true;
+    $("#r-hits").hidden = true;
+    $("#r-name-hint").textContent = "The request goes to HelpDesk and asks for a new 14-day BEAST window for this person.";
+    req.grant = g;
+    req.rts = Array.isArray(g.rtTickets) ? g.rtTickets.map(String) : [];
+    $("#r-name").value = name || "";
+    $("#r-email").value = "";
+    if (isAd(g.id)) { const r = rosterPerson(g.id); $("#r-email").value = (r && r.e) || ""; }
+    else if (g.id === state.myId) loadMe().then(() => { if (!$("#r-email").value) $("#r-email").value = req.myEmail; });
+    $("#r-rt").value = "RT-";
+    renderChips();
+    showStep(1);
+    try { dlg.showModal(); } catch { dlg.setAttribute("open", ""); }
+  }
+  function closeRenew() { try { dlg.close(); } catch { dlg.removeAttribute("open"); } req.grant = null; }
+  $("#req-x").addEventListener("click", closeRenew);
+  $("#r-back").addEventListener("click", () => showStep(Math.max(1, req.step - 1)));
+  $("#r-rt-add").addEventListener("click", addRt);
+  $("#r-rt").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addRt(); } });
+  $("#r-name").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); $("#r-next").click(); } });
+  $("#r-next").addEventListener("click", async () => {
+    if (req.step === 1) {
+      if (!$("#r-name").value.trim()) { reqError("Enter the employee's full name."); return; }
+      const em = $("#r-email").value.trim();
+      if (em && !EMAIL_RE.test(em)) { reqError("That email doesn't look right. Use their work address, like name@plexishealth.com, or leave it blank."); return; }
+      showStep(2);
+    } else if (req.step === 2) {
+      if (normRt($("#r-rt").value) !== "") addRt();
+      if (!req.rts.length) { reqError("Add at least one RT ticket."); return; }
+      showStep(3);
+    } else if (req.mode === "new") {
+      if (!canLogTarget()) { closeRenew(); return; }
+      const btn = $("#r-next");
+      btn.disabled = true;
+      const nowIso = new Date().toISOString();
+      const existing = state.grants.find((x) => x.id === req.target);
+      const ref = state.db.collection("grants").doc(req.target);
+      try {
+        if (existing && existing.approvedAt) {
+          // They already have (or had) access: record this as a renewal so the current countdown keeps running.
+          await ref.update({ rtTickets: req.rts.slice(), renewal: { requestedAt: nowIso, by: state.myId }, updatedBy: state.myId, updatedAt: nowIso });
+          logActivity(req.target, "renewal-requested", req.rts.join(", "));
+        } else {
+          await ref.set({
+            approvedAt: null,
+            requestedAt: toDateInput(new Date()),
+            requestedTs: nowIso, // exact request time, for time to grant
+            ticket: (existing && existing.ticket) || "",
+            note: (existing && existing.note) || "",
+            rtTickets: req.rts.slice(),
+            renewal: null,
+            updatedBy: state.myId,
+            updatedAt: nowIso,
+          });
+          logActivity(req.target, "requested", req.rts.join(", "));
+        }
+        closeRenew();
+      } catch (err) {
+        reqError(err && err.code === "invalid_argument"
+          ? "You can't add this person to the board. The email above is still ready to send."
+          : "Couldn't save just now. The email is still ready above; try again in a moment.");
+      } finally { btn.disabled = false; }
+    } else {
+      const btn = $("#r-next");
+      btn.disabled = true;
+      try {
+        await state.db.collection("grants").doc(req.grant.id).update({
+          rtTickets: req.rts.slice(),
+          renewal: { requestedAt: new Date().toISOString(), by: state.myId },
+          updatedBy: state.myId,
+          updatedAt: new Date().toISOString(),
+        });
+        logActivity(req.grant.id, "renewal-requested", req.rts.join(", "));
+        closeRenew();
+      } catch (err) {
+        reqError(err && err.code === "invalid_argument"
+          ? "You can't update this entry. Ask the page owner for access."
+          : "Couldn't save just now. The email is still ready above; try again in a moment.");
+      } finally { btn.disabled = false; }
+    }
+  });
+  for (const b of dlg.querySelectorAll("[data-copy]")) {
+    b.addEventListener("click", async () => {
+      const { subj, body, cc } = emailParts();
+      const kind = b.dataset.copy;
+      const text = kind === "to" ? HD : kind === "cc" ? cc.join("; ") : kind === "subj" ? subj : body;
+      const label = kind === "to" ? "Address" : kind === "cc" ? "CC addresses" : kind === "subj" ? "Subject" : "Body";
+      try { await navigator.clipboard.writeText(text); $("#m-copied").textContent = label + " copied."; }
+      catch {
+        const target = kind === "to" ? $("#m-to") : kind === "cc" ? $("#m-cc") : kind === "subj" ? $("#m-subj") : $("#m-body");
+        const r = document.createRange(); r.selectNodeContents(target);
+        const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        $("#m-copied").textContent = "Selected. Press Ctrl+C to copy.";
+      }
+    });
+  }
+
+  // ---------- change log (newest first; add a line here with each release) ----------
+  const CHANGELOG = [
+    ["50", "2026-12-04", "Page versions (this list) and the version number by Change log are shown only to the page owner and Editors. Everyone else sees Access activity only."],
+    ["49", "2026-12-04", "The page is called \"Track my BEAST (Access)\" everywhere, including older change log entries."],
+    ["48", "2026-12-04", "Editing an approved record adds an optional time (to the second) beside Approved on. When given, the 14-day countdown starts then and \"HelpDesk took\" is exact."],
+    ["47", "2026-12-04", "Time to grant now shows two measures: how long HelpDesk took (to the Approved on date) and how long until Mark approved was clicked, saved to the second on every approval. Rows show both when they differ. Owner and Editors only."],
+    ["46", "2026-12-03", "Removed the \"Leave blank while you wait on HelpDesk\" hint under Approved on."],
+    ["45", "2026-12-03", "Editing access that's already granted shows JIRA ticket # to the right of HelpDesk ticket #, where you can add or remove RT tickets."],
+    ["44", "2026-12-03", "Mark approved and Renewal approved open with Approved on blank, so you pick the day HelpDesk actually approved it. Saving asks for that date."],
+    ["43", "2026-12-03", "Log access for a colleague now runs the same steps as New BEAST request (pick the colleague from AD, add RT tickets, email HelpDesk) and adds them to the board as awaiting approval. It no longer asks for Approved on or HelpDesk ticket #."],
+    ["42", "2026-12-03", "Log access for a colleague now opens in a pop-up window like New BEAST request. Mark approved, Edit and Renewal approved use the same pop-up."],
+    ["41", "2026-12-03", "Time to grant (the summary, waiting and granted-in times on each row, and the wait in the activity log) is shown only to the page owner and Editors."],
+    ["40", "2026-12-03", "Tracks time to grant. Requests save the exact time; each row shows how long it's been waiting (amber after 2 days) or how long it took to be granted; a summary shows the average, median and longest wait over the last 30 days; and approvals in the activity log note the wait."],
+    ["39", "2026-12-03", "Kevin Follett is CC'd on every request email, along with Derek Wild."],
+    ["38", "2026-12-03", "New BEAST request fills in your name and email from AD, matched by your work email. If AD can't match you, start typing your name and pick yourself from the roster."],
+    ["37", "2026-12-03", "Contributors no longer see the \"For a colleague\" option in New BEAST request. Only the page owner and Editors can request or log access for someone else."],
+    ["36", "2026-12-03", "Mark approved and Edit no longer ask for the JIRA ticket again. The RT- tickets from the original request carry over."],
+    ["35", "2026-12-02", "The page owner and anyone made an Editor can update everyone's entries and log access for a colleague. Everyone else can still update only their own entry."],
+    ["34", "2026-12-02", "Everyone can update only their own entry. Only the page owner can update other people's entries or log access for a colleague."],
+    ["33", "2026-12-02", "RT- and ZD- are now part of the ticket fields' text: type 12345 and the box reads RT-12345 (or ZD-12345). The prefix can't be deleted."],
+    ["32", "2026-12-02", "JIRA ticket # always has the RT- prefix: the field shows a fixed RT-, and saved tickets display as RT-<number>."],
+    ["31", "2026-12-02", "\"What it's for\" field renamed to \"JIRA ticket #\"."],
+    ["30", "2026-12-02", "No gap between RT- or ZD- and the number. The HelpDesk ticket # field now shows a fixed ZD- like the RT field."],
+    ["29", "2026-12-02", "The RT ticket field in the request window now shows a fixed RT- in front of the number."],
+    ["28", "2026-12-02", "HelpDesk tickets always show with ZD- in front; it's added for you when saving."],
+    ["27", "2026-12-02", "Approved on now takes a date only (no time). Access counts from the start of that day."],
+    ["26", "2026-12-02", "Removed departments from the page and from the AD roster sync."],
+    ["25", "2026-12-02", "Everyone's access shows each person's department in parentheses after their name."],
+    ["24", "2026-12-02", "Title renamed to \"Track my BEAST (Access)\"."],
+    ["23", "2026-12-02", "Title reworded (interim; the final name, \"Track my BEAST (Access)\", came in v24)."],
+    ["22", "2026-12-02", "The Mark approved / Edit / Log access form now opens below Everyone's access."],
+    ["21", "2026-12-02", "Removed the separate \"your access\" panel; your row now looks like everyone else's in Everyone's access. New BEAST request and Log access for a colleague moved into that section."],
+    ["20", "2026-12-02", "Change log now records each person's access changes (requested, approved, renewed, edited, removed), with who made them and when. All dates now read mm/dd/yyyy."],
+    ["19", "2026-12-02", "Added this change log, linked at the bottom of the page."],
+    ["18", "2026-12-02", "Status tags (Active, Expired and so on) now sit at the far right, after the buttons."],
+    ["17", "2026-12-02", "Access with 2 days or less left now shows in red, tagged \"Ends within 2 days\"."],
+    ["16", "2026-12-02", "Request emails also CC the person getting access. The AD roster now includes work emails to fill this in."],
+    ["15", "2026-12-02", "Added the Current access timeline: a Gantt chart of everyone with active access."],
+    ["14", "2026-12-02", "Colleague rows awaiting approval get a Mark approved button."],
+    ["13", "2026-12-02", "HelpDesk ticket # field now shows the example ZD-12345."],
+    ["12", "2026-12-02", "Removed the \"I've been approved\" and \"Request access\" buttons; use New BEAST request instead."],
+    ["11", "2026-12-02", "Derek Wild is CC'd on every request email."],
+    ["10", "2026-12-02", "Open in Outlook moved to the far left of the request window."],
+    ["9", "2026-12-02", "Open in Outlook is now a button beside \"I've sent it\"; Back moved below."],
+    ["8", "2026-12-02", "Log access for a colleague is now a button."],
+    ["7", "2026-12-02", "New BEAST request moved to the far left; removed the \"Your access\" heading."],
+    ["6", "2026-12-02", "Added the BEAST paw print to the heading."],
+    ["5", "2026-12-02", "Added New BEAST request: drafts the HelpDesk email and adds the request to the board as awaiting approval."],
+    ["4", "2026-12-02", "Renew opens a 3-step HelpDesk request (employee, RT tickets, email). Colleague picker searches the AD roster only."],
+    ["3", "2026-12-02", "Heading renamed (interim; the final name, \"Track my BEAST (Access)\", came in v24)."],
+    ["2", "2026-12-02", "Colleague picker can search an Active Directory roster, synced weekday mornings."],
+    ["1", "2026-12-02", "First release: log BEAST approvals, 14-day countdowns, status filters, and everyone's access in one list."],
+  ];
+  $("#ver-tag").textContent = "v" + CHANGELOG[0][0];
+  const logDlg = $("#log");
+  $("#log-list").replaceChildren(...CHANGELOG.map(([v, d, t]) => el("li", {},
+    el("span", { class: "v", text: "v" + v }),
+    el("div", {}, el("div", { class: "t", text: t }), el("div", { class: "d", text: mdy(d + "T12:00") })))));
+  // ---------- access activity (who changed whose access, and when) ----------
+  const ACT_LABEL = {
+    "requested": ["Access requested", "pending"], "renewal-requested": ["Renewal requested", "pending"],
+    "approved": ["Approved", "active"], "renewal-approved": ["Renewal approved", "active"],
+    "logged": ["Logged", "pending"], "edited": ["Edited", "pending"], "removed": ["Removed", "expired"],
+  };
+  async function logActivity(subject, action, detail, extra) {
+    if (!state.db) return;
+    try {
+      await state.db.collection("activity").add({ subject, action, detail: String(detail || "").slice(0, 200), by: state.myId || null, at: new Date().toISOString(), ...(extra || {}) });
+    } catch { /* the access change itself already saved; a missed log line shouldn't block it */ }
+  }
+  let actSeq = 0;
+  async function renderActivity() {
+    const seq = ++actSeq;
+    const list = $("#act-list");
+    const acts = state.activity || [];
+    const ids = [...new Set(acts.flatMap((a) => [a.subject, a.by]).filter((id) => id && !isAd(id)))];
+    const ps = await profilesFor(ids);
+    if (seq !== actSeq) return;
+    const who = (id) => !id ? "Someone" : isAd(id) ? nameOf(ps, id) : ((ps[id] && ps[id].name) || (id === state.myId ? "You" : "Someone"));
+    // Person filter: everyone who appears as the subject of a change.
+    const sel = $("#act-person"), keep = sel.value;
+    const people = [...new Set(acts.map((a) => a.subject).filter(Boolean))].map((id) => [id, who(id)]).sort((a, b) => a[1].localeCompare(b[1]));
+    sel.replaceChildren(el("option", { value: "", text: "Everyone" }), ...people.map(([id, n]) => el("option", { value: id, text: n })));
+    sel.value = people.some(([id]) => id === keep) ? keep : "";
+    const shown = acts.filter((a) => !sel.value || a.subject === sel.value);
+    list.replaceChildren();
+    if (!state.db) { list.append(el("p", { class: "empty", text: "Activity needs the shared tracker." })); return; }
+    if (!shown.length) { list.append(el("p", { class: "empty", text: "No access changes recorded yet. Requests, approvals, renewals, edits and removals show up here." })); return; }
+    for (const a of shown) {
+      const [label, tone] = ACT_LABEL[a.action] || [String(a.action || "Changed"), "pending"];
+      const t = Date.parse(a.at);
+      list.append(el("li", {},
+        el("span", { class: "when-col", text: isNaN(t) ? "" : mdy(t) + "\n" + hm(t), style: "white-space:pre-line" }),
+        el("div", { style: "display:grid;gap:3px;min-width:0" },
+          el("div", { class: "t", style: "display:flex;gap:8px;align-items:center;flex-wrap:wrap" }, el("b", { text: who(a.subject) }), el("span", { class: "pill t-" + tone, text: label })),
+          el("div", { class: "d", text: ["by " + who(a.by), String(a.detail || "").replace(/\s*·?\s*granted in [^·]*/i, "").trim(),
+            state.isAdmin && a.waitMs != null && isFinite(a.waitMs) ? "granted in " + fmtWait(a.waitMs, !!a.waitApprox) : "",
+            state.isAdmin && a.markedWaitMs != null && isFinite(a.markedWaitMs) && a.markedWaitMs !== a.waitMs ? "marked approved after " + fmtWait(a.markedWaitMs, !!a.markedWaitApprox) : ""].filter(Boolean).join(" · ") }))));
+    }
+  }
+  $("#act-person").addEventListener("change", renderActivity);
+  for (const b of $("#log-tabs").children) b.addEventListener("click", () => {
+    for (const x of $("#log-tabs").children) x.setAttribute("aria-pressed", String(x === b));
+    $("#log-act").hidden = b.dataset.tab !== "act";
+    $("#log-list").hidden = b.dataset.tab !== "ver";
+  });
+  // Page versions (the release notes tab and the version number) are for the owner and Editors only.
+  function applyVersionsAccess() {
+    const show = !!state.isAdmin;
+    $("#log-tabs").hidden = !show;
+    $("#ver-tag").hidden = !show;
+    if (!show) {
+      $("#log-list").hidden = true;
+      $("#log-act").hidden = false;
+      for (const x of $("#log-tabs").children) x.setAttribute("aria-pressed", String(x.dataset.tab === "act"));
+    }
+  }
+  const openLog = () => { applyVersionsAccess(); renderActivity(); try { logDlg.showModal(); } catch { logDlg.setAttribute("open", ""); } };
+  const closeLog = () => { try { logDlg.close(); } catch { logDlg.removeAttribute("open"); } };
+  $("#open-log").addEventListener("click", openLog);
+  $("#log-x").addEventListener("click", closeLog);
+  if (location.hash === "#changelog") openLog();
+
+  // filters
+  for (const b of document.querySelectorAll(".count")) {
+    b.addEventListener("click", () => {
+      state.filter = b.dataset.f;
+      for (const x of document.querySelectorAll(".count")) x.setAttribute("aria-pressed", String(x === b));
+      render();
+    });
+  }
+
+  // ---------- boot ----------
+  async function boot() {
+    render();
+    const c = window.claude;
+    if (!c || !c.use) { render(); return; }
+    const [db, user] = await Promise.all([c.use("db"), c.use("user")]);
+    state.db = db; state.user = user;
+    if (user) {
+      state.myId = await user.id();
+      // The owner and Editors manage everyone's entries; everyone else manages just their own.
+      state.isAdmin = (await user.isOwner()) || (await user.canEdit());
+      applyVersionsAccess();
+      const w = await user.can("data.write");
+      state.canWrite = w;
+      // false = Viewer/Commenter level, who cannot write even their own row. null = not told: keep the controls.
+      state.readOnly = w === false;
+    }
+    if (!db) { render(); return; }
+    const timer = setTimeout(() => {
+      if (!state.loaded) { $("#list").replaceChildren(el("p", { class: "note", text: "Can't reach the tracker yet. It will fill in as soon as the connection comes back." })); }
+    }, 10000);
+    db.collection("activity").orderBy("at", "desc").limit(300).onSnapshot((snap) => {
+      state.activity = snap.docs.filter((d) => d.exists).map((d) => ({ id: d.id, ...d.data() }));
+      if (logDlg.open) renderActivity();
+      if (state.loaded) render(); // waits and time-to-grant use the logged request times
+    }, () => {});
+    db.collection("roster").onSnapshot((snap) => {
+      const docs = new Map(snap.docs.filter((d) => d.exists).map((d) => [d.id, d.data()]));
+      const meta = docs.get("meta") || null;
+      const list = [];
+      if (meta && Number.isInteger(meta.parts)) {
+        for (let i = 0; i < meta.parts; i++) {
+          const part = docs.get("part-" + i);
+          if (part && Array.isArray(part.items)) for (const r of part.items) {
+            if (r && typeof r.k === "string" && typeof r.n === "string") list.push({ k: r.k, n: r.n, e: typeof r.e === "string" ? r.e : "" });
+          }
+        }
+      }
+      state.rosterMeta = meta;
+      state.roster = list;
+      state.rosterByKey = new Map(list.map((r) => [r.k, r]));
+      refreshMeFromRoster();
+      if (state.loaded) render();
+    }, () => {});
+    db.collection("grants").onSnapshot((snap) => {
+      state.grants = snap.docs.filter((d) => d.exists).map((d) => ({ id: d.id, ...d.data() }));
+      if (!snap.metadata.fromCache) clearTimeout(timer);
+      state.loaded = true;
+      render();
+    }, (err) => {
+      clearTimeout(timer);
+      state.loaded = true;
+      render();
+      $("#list").prepend(el("p", { class: "note err", text: "The live connection to the tracker stopped. Reload the page to reconnect." }));
+    });
+  }
+  boot();
+  setInterval(() => { if (state.loaded) render(); }, 60000);
+})();
+</script>
+
+</body>
+</html>
