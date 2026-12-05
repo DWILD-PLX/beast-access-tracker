@@ -33,9 +33,10 @@ The page talks straight to GitHub from the browser using the person's own token.
 
 ## Updating the page
 
-1. Change the master page (`tracking-the-beast.html`) and run `Build-GitHubPage.ps1`.
-2. On github.com, open the page repo → **Add file → Upload files** → drag in `index.html` → **Commit changes**.
-3. Pages republishes in about a minute. Refresh to see it.
+1. Change the master page (`tracking-the-beast.html`).
+2. Run `Publish-ToGitHub.ps1` (next to the master page). It rebuilds `index.html`, uploads whatever changed, and waits until the live page has it.
+   - Without the GitHub CLI: run `Build-GitHubPage.ps1`, then on github.com open this repo → **Add file → Upload files** → drag in `index.html` → **Commit changes**.
+3. Refresh the page to see the change. A normal refresh is enough, because scripts load with a version tag.
 
 ## Things to know
 
