@@ -615,8 +615,8 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   function renderTimeToGrant() {
     const box = $("#ttg"), out = $("#ttg-stats");
     // Time to grant is for the page owner and Editors only.
-    // TEMPORARY (v51): the Time to grant summary is hidden for everyone. Set HIDE_TTG to false to bring it back.
-    const HIDE_TTG = true;
+    // Shown again in v53 (hidden v51-v52). Set HIDE_TTG to true to hide it for everyone.
+    const HIDE_TTG = false;
     const st = !HIDE_TTG && state.loaded && state.isAdmin ? timeToGrantStats() : null;
     box.hidden = !st;
     if (!st) return;
@@ -818,8 +818,8 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
           subBits.length ? el("div", { class: "sub", text: subBits.join(" · ") }) : null));
       // Waiting time for an open request; time it took to grant for an approved one.
       // Only the page owner and Editors see waits and time to grant.
-      // TEMPORARY (v52): the "Waiting …" time on rows is hidden; pending rows show "Requested <date>" instead. Set HIDE_ROW_WAIT to false to bring it back.
-      const HIDE_ROW_WAIT = true;
+      // Shown again in v53 (hidden in v52). Set HIDE_ROW_WAIT to true to hide the "Waiting …" time; pending rows then show "Requested <date>".
+      const HIDE_ROW_WAIT = false;
       const cw = state.isAdmin && !HIDE_ROW_WAIT ? currentWait(g, now) : null, gw = state.isAdmin ? grantWait(g) : null;
       const waitLine = cw
         ? el("div", { class: "wait" + (cw.slow ? " slow" : ""), text: `${g.renewal ? "Renewal waiting" : "Waiting"} ${cw.approx ? "since " + fmtDay(g.requestedAt) : fmtDur(cw.ms)}${cw.slow ? " · over 2 days" : ""}` })
@@ -1399,6 +1399,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   // ---------- change log (newest first; add a line here with each release) ----------
   const CHANGELOG = [
+    ["53", "2026-12-07", "The Time to grant summary and the \"Waiting\" time on each request are shown again (page owner and Editors only)."],
     ["52", "2026-12-07", "The \"Waiting\" time on each request is hidden for now (temporary); rows waiting for approval show the requested date instead."],
     ["51", "2026-12-07", "The Time to grant summary is hidden for now (temporary)."],
     ["50", "2026-12-04", "Page versions (this list) and the version number by Change log are shown only to the page owner and Editors. Everyone else sees Access activity only."],
