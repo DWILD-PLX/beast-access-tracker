@@ -236,6 +236,17 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .row-end { justify-content: flex-start; }
   .mine { grid-template-columns: minmax(0, 1fr); }
 }
+.viewtabs { display:flex; gap:6px; margin:4px 0 14px; }
+.viewtabs button { border-radius:999px; padding:6px 14px; }
+.viewtabs button[aria-pressed="true"] { background:var(--ink, #10223a); color:#fff; border-color:transparent; }
+.viewtabs b { margin-left:6px; font-weight:600; }
+.htable { width:100%; border-collapse:collapse; font-size:.9rem; }
+.htable th { text-align:left; font-weight:600; padding:8px 10px; border-bottom:2px solid var(--line, #d6e2ee); white-space:nowrap; }
+.htable td { padding:8px 10px; border-bottom:1px solid var(--line, #d6e2ee); vertical-align:top; }
+.htable .num { text-align:right; font-variant-numeric:tabular-nums; }
+.hwrap { overflow-x:auto; }
+.htools { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin:0 0 10px; }
+.htools input { max-width:320px; }
 @media (prefers-reduced-motion: no-preference) {
   .ruler .fill { transition: width 0.4s ease; }
 }
@@ -252,7 +263,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       <button class="count" data-f="all" aria-pressed="true"><b id="c-all">–</b><span>Everyone</span></button>
       <button class="count t-active" data-f="active" aria-pressed="false"><b id="c-active">–</b><span>Active</span></button>
       <button class="count t-expiring" data-f="expiring" aria-pressed="false"><b id="c-expiring">–</b><span>3 days or less</span></button>
-      <button class="count t-expired" data-f="expired" aria-pressed="false"><b id="c-expired">–</b><span>Expired</span></button>
+      <button class="count t-expired" data-f="expired" aria-pressed="false" hidden><b id="c-expired">–</b><span>Expired</span></button>
       <button class="count t-pending" data-f="pending" aria-pressed="false"><b id="c-pending">–</b><span>Awaiting approval</span></button>
     </div>
     <div class="ttg" id="ttg" hidden>
@@ -260,6 +271,20 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       <div class="ttg-stats" id="ttg-stats"></div>
     </div>
   </header>
+
+  <nav class="viewtabs" id="viewtabs" hidden aria-label="Views">
+    <button type="button" data-v="board" aria-pressed="true">Current access</button>
+    <button type="button" data-v="history" aria-pressed="false">Access history<b id="c-history"></b></button>
+  </nav>
+
+  <section class="panel" id="history-panel" aria-labelledby="hist-h" hidden>
+    <div class="panel-head">
+      <h2 id="hist-h">Access history</h2>
+      <span class="hint">Every 14-day window that has ended. A renewal starts a new row. Only the page owner and Editors see this tab.</span>
+    </div>
+    <div class="htools"><input id="h-q" type="search" placeholder="Search name or ticket" aria-label="Search access history"><span class="hint" id="h-count"></span></div>
+    <div class="hwrap" id="h-list"><p class="empty">Loading history…</p></div>
+  </section>
 
   <section class="panel" id="gantt-panel" aria-labelledby="gantt-h">
     <div class="panel-head">
@@ -334,7 +359,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     </div>
   </dialog>
 
-  <section class="panel" aria-labelledby="all-h">
+  <section class="panel" id="board-panel" aria-labelledby="all-h">
     <div class="panel-head">
       <h2 id="all-h">Everyone's access</h2>
       <span class="muted mono" id="clock" style="font-size:.8rem"></span>
@@ -400,7 +425,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     </div>
   </dialog>
 
-  <footer>Access lasts 14 days from the moment HelpDesk approves it. Rows turn amber with 3 days left, red with 2 days left, and stay red once expired. When you get a new approval, use Renew to restart your 14 days.
+  <footer>Access lasts 14 days from the moment HelpDesk approves it. Rows turn amber with 3 days left and red with 2 days left. When the 14 days run out, the person leaves the board and the window is kept in Access history. Renew before then to start a new 14 days.
     <div style="margin-top:8px"><button type="button" class="link" id="open-log" style="padding:0">Change log</button> <span class="mono" id="ver-tag" hidden></span></div>
   </footer>
 
@@ -432,7 +457,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 (() => {
   const DAY = 864e5, WINDOW = 14 * DAY, WARN = 3 * DAY, URGENT = 2 * DAY;
   const $ = (s) => document.querySelector(s);
-  const state = { db: null, user: null, myId: null, canWrite: null, isAdmin: false, grants: [], loaded: false, filter: "all", editing: null, confirmId: null, readOnly: false, roster: [], rosterByKey: new Map(), rosterMeta: null };
+  const state = { db: null, user: null, myId: null, canWrite: null, isAdmin: false, grants: [], loaded: false, filter: "all", editing: null, confirmId: null, readOnly: false, roster: [], rosterByKey: new Map(), rosterMeta: null, history: [], view: "board" };
   const isAd = (id) => typeof id === "string" && id.startsWith("ad_");
   const rosterPerson = (id) => state.rosterByKey.get(id.slice(3));
   const initialsOf = (n) => (n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0].toUpperCase()).join("");
@@ -662,13 +687,15 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
     // counts
     const c = { all: 0, active: 0, expiring: 0, expired: 0, pending: 0 };
-    for (const g of state.grants) { c.all++; c[statusOf(g, now).key]++; }
+    for (const g of state.grants) { const k = statusOf(g, now).key; if (k === "expired") continue; c.all++; c[k]++; }
     for (const k of Object.keys(c)) $("#c-" + k).textContent = state.loaded ? c[k] : "–";
     renderTimeToGrant();
+    if (state.view === "history") $("#ttg").hidden = true;
 
     const ids = state.grants.map((g) => g.id).filter((id) => !isAd(id));
     const ps = await profilesFor(ids);
     if (seq !== renderSeq) return;
+    state.lastPs = { ...(state.lastPs || {}), ...ps }; // names for Access history rows
 
     renderGantt(ps, now);
     $("#for-colleague").hidden = !(state.isAdmin && state.loaded && !state.readOnly);
@@ -797,8 +824,9 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     list.replaceChildren();
     if (!state.db) { list.append(el("p", { class: "empty", text: "The shared tracker isn't available in this view." })); return; }
     if (!state.loaded) { list.append(el("p", { class: "empty", text: "Loading the tracker…" })); return; }
-    let rows = state.grants.slice().sort((a, b) => { const x = sortKey(a), y = sortKey(b); return x[0] - y[0] || x[1] - y[1]; });
+    let rows = state.grants.filter((g) => statusOf(g, now).key !== "expired").sort((a, b) => { const x = sortKey(a), y = sortKey(b); return x[0] - y[0] || x[1] - y[1]; });
     if (state.filter !== "all") rows = rows.filter((g) => statusOf(g, now).key === state.filter);
+    if (!rows.length && state.filter === "all") { list.append(el("p", { class: "empty", text: "No one has current or pending BEAST access. Ended windows are in Access history." })); return; }
     if (!state.grants.length) { list.append(el("p", { class: "empty", text: "No one has logged BEAST access yet. When HelpDesk approves yours, log it above and your 14-day countdown starts." })); return; }
     if (!rows.length) { list.append(el("p", { class: "empty", text: "Nobody matches this filter right now." })); return; }
     for (const g of rows) {
@@ -1092,6 +1120,10 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     // The wait is saved as its own field (shown only to the owner and Editors), not in the detail text.
     const detail = [approvedAt ? "Approved " + mdy(Date.parse(approvedAt)) : "", body.ticket].filter(Boolean).join(" · ");
     try {
+      if (renewing && prevG && prevG.approvedAt) {
+        const oldEnd = Date.parse(prevG.approvedAt) + WINDOW;
+        await writeHistory(prevG, Math.min(oldEnd, approvedAt ? Date.parse(approvedAt) : oldEnd), "Renewed");
+      }
       await state.db.collection("grants").doc(target).set(body);
       // Approvals carry the wait so the time-to-grant summary keeps it after renewals.
       logActivity(target, action, detail, GRANT_ACTS.includes(action) && (w || lw)
@@ -1338,7 +1370,9 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       const existing = state.grants.find((x) => x.id === req.target);
       const ref = state.db.collection("grants").doc(req.target);
       try {
-        if (existing && existing.approvedAt) {
+        const expiredBefore = existing && existing.approvedAt && statusOf(existing).key === "expired";
+        if (expiredBefore && state.isAdmin) await writeHistory(existing, Date.parse(existing.approvedAt) + WINDOW, "Expired");
+        if (existing && existing.approvedAt && !expiredBefore) {
           // They already have (or had) access: record this as a renewal so the current countdown keeps running.
           await ref.update({ rtTickets: req.rts.slice(), renewal: { requestedAt: nowIso, by: state.myId }, updatedBy: state.myId, updatedAt: nowIso });
           logActivity(req.target, "renewal-requested", req.rts.join(", "));
@@ -1399,6 +1433,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   // ---------- change log (newest first; add a line here with each release) ----------
   const CHANGELOG = [
+    ["55", "2026-12-09", "New Access history tab (page owner and Editors only). When someone's 14 days run out they leave the board and the window is kept in history; each renewal starts a new history row."],
     ["53", "2026-12-07", "The Time to grant summary and the \"Waiting\" time on each request are shown again (page owner and Editors only)."],
     ["52", "2026-12-07", "The \"Waiting\" time on each request is hidden for now (temporary); rows waiting for approval show the requested date instead."],
     ["51", "2026-12-07", "The Time to grant summary is hidden for now (temporary)."],
@@ -1462,7 +1497,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   const ACT_LABEL = {
     "requested": ["Access requested", "pending"], "renewal-requested": ["Renewal requested", "pending"],
     "approved": ["Approved", "active"], "renewal-approved": ["Renewal approved", "active"],
-    "logged": ["Logged", "pending"], "edited": ["Edited", "pending"], "removed": ["Removed", "expired"],
+    "logged": ["Logged", "pending"], "edited": ["Edited", "pending"], "removed": ["Removed", "expired"], "archived": ["Moved to history", "expired"],
   };
   async function logActivity(subject, action, detail, extra) {
     if (!state.db) return;
@@ -1532,6 +1567,91 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     });
   }
 
+  // ---------- access history (PREVIEW) ----------
+  // An ended 14-day window becomes one history row. Owner and Editors only.
+  function personName(id) {
+    if (isAd(id)) { const r = rosterPerson(id); return (r && r.n) || "Unknown person"; }
+    return (state.lastPs && state.lastPs[id] && state.lastPs[id].name) || "Unknown person";
+  }
+  async function writeHistory(g, endedMs, how) {
+    if (!state.db || !g || !g.approvedAt) return;
+    const start = Date.parse(g.approvedAt);
+    const jira = [...new Set([fmtRT(g.note), ...(Array.isArray(g.rtTickets) ? g.rtTickets.map(fmtRT) : [])].filter(Boolean))];
+    const gw = grantWait(g);
+    const id = g.id + "__" + start;
+    await state.db.collection("history").doc(id).set({
+      person: g.id, name: personName(g.id), approvedAt: g.approvedAt, endedAt: new Date(endedMs).toISOString(), ended: how,
+      requestedAt: g.requestedAt || null, rtTickets: jira.slice(0, 20), ticket: g.ticket ? fmtZD(g.ticket) : "",
+      waitMs: gw ? Math.round(gw.ms) : null, waitApprox: gw ? !!gw.approx : null,
+      archivedBy: state.myId || null, archivedAt: new Date().toISOString(),
+    });
+    logActivity(g.id, "archived", `${mdy(start)} – ${mdy(endedMs)} · ${how}`);
+  }
+  let sweeping = false;
+  async function archiveExpired() {
+    if (sweeping || !state.isAdmin || state.readOnly || !state.loaded || !state.db) return;
+    const now = Date.now();
+    const done = state.grants.filter((g) => statusOf(g, now).key === "expired");
+    if (!done.length) return;
+    sweeping = true;
+    try {
+      state.lastPs = { ...(state.lastPs || {}), ...(await profilesFor(done.map((g) => g.id).filter((id) => !isAd(id)))) };
+      for (const g of done) {
+        try {
+          await writeHistory(g, Date.parse(g.approvedAt) + WINDOW, "Expired");
+          const ref = state.db.collection("grants").doc(g.id);
+          if (g.renewal && g.renewal.requestedAt) {
+            // A renewal was still waiting when the window ended: keep them on the board as awaiting approval.
+            await ref.set({ approvedAt: null, requestedAt: toDateInput(new Date(g.renewal.requestedAt)), requestedTs: g.renewal.requestedAt,
+              ticket: "", note: "", rtTickets: Array.isArray(g.rtTickets) ? g.rtTickets : [], renewal: null, updatedBy: state.myId, updatedAt: new Date().toISOString() });
+          } else {
+            await ref.delete();
+          }
+        } catch (e) { /* try again on the next pass */ }
+      }
+    } finally { sweeping = false; }
+  }
+  function renderHistory() {
+    const box = $("#h-list");
+    $("#c-history").textContent = state.history.length ? String(state.history.length) : "";
+    if ($("#history-panel").hidden) return;
+    box.replaceChildren();
+    const q = ($("#h-q").value || "").trim().toLowerCase();
+    const rows = state.history.slice().sort((a, b) => Date.parse(b.endedAt) - Date.parse(a.endedAt))
+      .filter((h) => !q || [h.name, h.ticket, ...(h.rtTickets || [])].join(" ").toLowerCase().includes(q));
+    $("#h-count").textContent = `${rows.length} of ${state.history.length} ended window${state.history.length === 1 ? "" : "s"}`;
+    if (!state.history.length) { box.append(el("p", { class: "empty", text: "No access windows have ended yet. When someone's 14 days run out, or they renew, the window is recorded here." })); return; }
+    if (!rows.length) { box.append(el("p", { class: "empty", text: "Nothing matches that search." })); return; }
+    const t = el("table", { class: "htable" });
+    t.append(el("thead", {}, el("tr", {}, ...["Person", "Approved", "Ended", "How it ended", "Days", "RT tickets", "HelpDesk ticket", "Granted in"].map((x, i) => el("th", { class: i === 4 ? "num" : "", text: x })))));
+    const tb = el("tbody");
+    for (const h of rows) {
+      const a = Date.parse(h.approvedAt), e = Date.parse(h.endedAt);
+      const days = Math.max(0, Math.round(((e - a) / DAY) * 10) / 10);
+      tb.append(el("tr", {},
+        el("td", { text: h.name || "Unknown person" }),
+        el("td", { class: "mono", text: mdy(a) }),
+        el("td", { class: "mono", text: mdy(e) }),
+        el("td", {}, el("span", { class: "pill t-" + (h.ended === "Renewed" ? "active" : "expired"), text: h.ended || "Expired" })),
+        el("td", { class: "num mono", text: String(days) }),
+        el("td", { class: "mono", text: (h.rtTickets || []).join(", ") }),
+        el("td", { class: "mono", text: h.ticket || "" }),
+        el("td", { text: h.waitMs != null ? fmtWait(h.waitMs, h.waitApprox) : "" })));
+    }
+    t.append(tb); box.append(t);
+  }
+  function setView(v) {
+    state.view = state.isAdmin ? v : "board";
+    for (const b of document.querySelectorAll("#viewtabs button")) b.setAttribute("aria-pressed", String(b.dataset.v === state.view));
+    const hist = state.view === "history";
+    $("#history-panel").hidden = !hist;
+    $("#gantt-panel").hidden = hist; $("#board-panel").hidden = hist; $("#counts").hidden = hist;
+    if (hist) $("#ttg").hidden = true; else renderTimeToGrant();
+    renderHistory();
+  }
+  for (const b of document.querySelectorAll("#viewtabs button")) b.addEventListener("click", () => setView(b.dataset.v));
+  $("#h-q").addEventListener("input", renderHistory);
+
   // ---------- boot ----------
   async function boot() {
     render();
@@ -1558,6 +1678,10 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       if (logDlg.open) renderActivity();
       if (state.loaded) render(); // waits and time-to-grant use the logged request times
     }, () => {});
+    if (state.isAdmin) {
+      $("#viewtabs").hidden = false;
+      db.collection("history").onSnapshot((snap) => { state.history = snap.docs.filter((d) => d.exists).map((d) => ({ id: d.id, ...d.data() })); renderHistory(); }, () => {});
+    }
     db.collection("roster").onSnapshot((snap) => {
       const docs = new Map(snap.docs.filter((d) => d.exists).map((d) => [d.id, d.data()]));
       const meta = docs.get("meta") || null;
@@ -1581,6 +1705,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
       if (!snap.metadata.fromCache) clearTimeout(timer);
       state.loaded = true;
       render();
+      archiveExpired();
     }, (err) => {
       clearTimeout(timer);
       state.loaded = true;
@@ -1589,7 +1714,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     });
   }
   boot();
-  setInterval(() => { if (state.loaded) render(); }, 60000);
+  setInterval(() => { if (state.loaded) { render(); archiveExpired(); } }, 60000);
 })();
 </script>
 
