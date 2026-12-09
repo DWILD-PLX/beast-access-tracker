@@ -1120,6 +1120,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     // The wait is saved as its own field (shown only to the owner and Editors), not in the detail text.
     const detail = [approvedAt ? "Approved " + mdy(Date.parse(approvedAt)) : "", body.ticket].filter(Boolean).join(" · ");
     try {
+      if (prevG && prevG.prevWindow && prevG.prevWindow.approvedAt) await saveCarried(prevG);
       if (renewing && prevG && prevG.approvedAt) {
         const oldEnd = Date.parse(prevG.approvedAt) + WINDOW;
         await writeHistory(prevG, Math.min(oldEnd, approvedAt ? Date.parse(approvedAt) : oldEnd), "Renewed");
@@ -1385,6 +1386,9 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
             note: (existing && existing.note) || "",
             rtTickets: req.rts.slice(),
             renewal: null,
+            // Only the owner and Editors can write Access history, so anyone else carries the ended window
+            // on their entry; the next time the owner or an Editor opens the page it moves into history.
+            prevWindow: expiredBefore && !state.isAdmin ? carryWindow(existing) : (existing && existing.prevWindow) || null,
             updatedBy: state.myId,
             updatedAt: nowIso,
           });
@@ -1433,6 +1437,7 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   // ---------- change log (newest first; add a line here with each release) ----------
   const CHANGELOG = [
+    ["56", "2026-12-09", "Access history no longer misses a window when someone asks for access again after theirs ran out, before the page owner or an Editor has opened the page."],
     ["55", "2026-12-09", "New Access history tab (page owner and Editors only). When someone's 14 days run out they leave the board and the window is kept in history; each renewal starts a new history row."],
     ["53", "2026-12-07", "The Time to grant summary and the \"Waiting\" time on each request are shown again (page owner and Editors only)."],
     ["52", "2026-12-07", "The \"Waiting\" time on each request is hidden for now (temporary); rows waiting for approval show the requested date instead."],
@@ -1587,15 +1592,29 @@ a.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     });
     logActivity(g.id, "archived", `${mdy(start)} – ${mdy(endedMs)} · ${how}`);
   }
+  // The ended window a non-Editor carries on a new request (see prevWindow above).
+  function carryWindow(g) {
+    return { approvedAt: g.approvedAt, endedAt: new Date(Date.parse(g.approvedAt) + WINDOW).toISOString(),
+      requestedAt: g.requestedAt || null, requestedTs: g.requestedTs || null, grantedTs: g.grantedTs || null,
+      ticket: g.ticket || "", note: g.note || "", rtTickets: Array.isArray(g.rtTickets) ? g.rtTickets.slice(0, 20) : [],
+      waitMs: g.waitMs != null ? g.waitMs : null, waitApprox: !!g.waitApprox };
+  }
+  async function saveCarried(g) {
+    const w = g.prevWindow;
+    await writeHistory({ ...w, id: g.id }, Date.parse(w.endedAt) || Date.parse(w.approvedAt) + WINDOW, "Expired");
+    await state.db.collection("grants").doc(g.id).update({ prevWindow: null });
+  }
   let sweeping = false;
   async function archiveExpired() {
     if (sweeping || !state.isAdmin || state.readOnly || !state.loaded || !state.db) return;
     const now = Date.now();
     const done = state.grants.filter((g) => statusOf(g, now).key === "expired");
-    if (!done.length) return;
+    const carried = state.grants.filter((g) => g.prevWindow && g.prevWindow.approvedAt);
+    if (!done.length && !carried.length) return;
     sweeping = true;
     try {
-      state.lastPs = { ...(state.lastPs || {}), ...(await profilesFor(done.map((g) => g.id).filter((id) => !isAd(id)))) };
+      state.lastPs = { ...(state.lastPs || {}), ...(await profilesFor([...done, ...carried].map((g) => g.id).filter((id) => !isAd(id)))) };
+      for (const g of carried) { try { await saveCarried(g); } catch (e) { /* try again on the next pass */ } }
       for (const g of done) {
         try {
           await writeHistory(g, Date.parse(g.approvedAt) + WINDOW, "Expired");
